@@ -6,19 +6,9 @@ Inertia's deferred props feature allows you to defer the loading of certain page
 
 ## Server-Side
 
-To defer a prop, you can use <PhpSpecific>`Inertia::defer()`</PhpSpecific><RustSpecific>`inertia::defer()`</RustSpecific> when returning your response. This receives a callback that returns the prop data. The callback will be executed in a separate request after the initial page render.
+To defer a prop, you can use <RustSpecific>`inertia::defer()`</RustSpecific><GoSpecific>`inertia.Defer()`</GoSpecific><PhpSpecific>`Inertia::defer()`</PhpSpecific> when returning your response. This receives a callback that returns the prop data. The callback will be executed in a separate request after the initial page render.
 
 <CodeGroup>
-
-```php Laravel PHP icon="php"
-Route::get('/users', function () {
-    return Inertia::render('Users/Index', [
-        'users' => User::all(),
-        'roles' => Role::all(),
-        'permissions' => Inertia::defer(fn () => Permission::all()),
-    ]);
-});
-```
 
 ```rust Laravel Rust icon="rust"
 use laravel::inertia::{self, Page, props};
@@ -37,13 +27,35 @@ pub async fn index() -> laravel::Result<Page> {
 }
 ```
 
-</CodeGroup>
+```go Laravel Go icon="golang"
+package users
 
-### Grouping Requests
+import (
+    "go.laravel.com/inertia"
+    "go.laravel.com/model"
+    "go.laravel.com/web"
 
-By default, all deferred props are fetched in a single request after the initial page is rendered. However, you may fetch props in parallel by grouping them. <PhpSpecific>Pass the group name as the second argument to `Inertia::defer()`.</PhpSpecific><RustSpecific>Chain `.group(...)` onto `inertia::defer()`.</RustSpecific>
+    "app/models"
+)
 
-<CodeGroup>
+func Index(r *web.Request) *web.Response {
+    users, err := model.Query[models.User]().Get(r.Context())
+    if err != nil {
+        return web.Fail(err)
+    }
+
+    roles, err := model.Query[models.Role]().Get(r.Context())
+    if err != nil {
+        return web.Fail(err)
+    }
+
+    return inertia.Render("Users/Index", inertia.Props{
+        "users":       users,
+        "roles":       roles,
+        "permissions": inertia.Defer(model.Query[models.Permission]().Get),
+    })
+}
+```
 
 ```php Laravel PHP icon="php"
 Route::get('/users', function () {
@@ -51,12 +63,17 @@ Route::get('/users', function () {
         'users' => User::all(),
         'roles' => Role::all(),
         'permissions' => Inertia::defer(fn () => Permission::all()),
-        'teams' => Inertia::defer(fn () => Team::all(), 'attributes'),
-        'projects' => Inertia::defer(fn () => Project::all(), 'attributes'),
-        'tasks' => Inertia::defer(fn () => Task::all(), 'attributes'),
     ]);
 });
 ```
+
+</CodeGroup>
+
+### Grouping Requests
+
+By default, all deferred props are fetched in a single request after the initial page is rendered. However, you may fetch props in parallel by grouping them. <RustSpecific>Chain `.group(...)` onto `inertia::defer()`.</RustSpecific><GoSpecific>Pass the group name as the second argument to `inertia.Defer()`.</GoSpecific><PhpSpecific>Pass the group name as the second argument to `Inertia::defer()`.</PhpSpecific>
+
+<CodeGroup>
 
 ```rust Laravel Rust icon="rust"
 use laravel::inertia::{self, Page, props};
@@ -76,6 +93,52 @@ pub async fn index() -> laravel::Result<Page> {
         tasks => inertia::defer(async || Task::all().await).group("attributes"),
     }))
 }
+```
+
+```go Laravel Go icon="golang"
+package users
+
+import (
+    "go.laravel.com/inertia"
+    "go.laravel.com/model"
+    "go.laravel.com/web"
+
+    "app/models"
+)
+
+func Index(r *web.Request) *web.Response {
+    users, err := model.Query[models.User]().Get(r.Context())
+    if err != nil {
+        return web.Fail(err)
+    }
+
+    roles, err := model.Query[models.Role]().Get(r.Context())
+    if err != nil {
+        return web.Fail(err)
+    }
+
+    return inertia.Render("Users/Index", inertia.Props{
+        "users":       users,
+        "roles":       roles,
+        "permissions": inertia.Defer(model.Query[models.Permission]().Get),
+        "teams":       inertia.Defer(model.Query[models.Team]().Get, "attributes"),
+        "projects":    inertia.Defer(model.Query[models.Project]().Get, "attributes"),
+        "tasks":       inertia.Defer(model.Query[models.Task]().Get, "attributes"),
+    })
+}
+```
+
+```php Laravel PHP icon="php"
+Route::get('/users', function () {
+    return Inertia::render('Users/Index', [
+        'users' => User::all(),
+        'roles' => Role::all(),
+        'permissions' => Inertia::defer(fn () => Permission::all()),
+        'teams' => Inertia::defer(fn () => Team::all(), 'attributes'),
+        'projects' => Inertia::defer(fn () => Project::all(), 'attributes'),
+        'tasks' => Inertia::defer(fn () => Task::all(), 'attributes'),
+    ]);
+});
 ```
 
 </CodeGroup>
@@ -254,17 +317,9 @@ The `reloading` prop is `false` on the initial load and becomes `true` whenever 
 
 ## Error Handling
 
-By default, errors raised while resolving a deferred prop result in an error response. You may instruct Inertia to rescue these errors by <PhpSpecific>passing `rescue: true` to `Inertia::defer()`</PhpSpecific><RustSpecific>chaining `.rescue()` onto `inertia::defer()`</RustSpecific>.
+By default, errors raised while resolving a deferred prop result in an error response. You may instruct Inertia to rescue these errors by <RustSpecific>chaining `.rescue()` onto `inertia::defer()`</RustSpecific><GoSpecific>chaining `.Rescue()` onto `inertia.Defer()`</GoSpecific><PhpSpecific>passing `rescue: true` to `Inertia::defer()`</PhpSpecific>.
 
 <CodeGroup>
-
-```php Laravel PHP icon="php"
-Route::get('/users', function () {
-    return Inertia::render('Users/Index', [
-        'permissions' => Inertia::defer(fn () => Permission::all(), rescue: true),
-    ]);
-});
-```
 
 ```rust Laravel Rust icon="rust"
 use laravel::inertia::{self, Page, props};
@@ -276,6 +331,32 @@ pub async fn index() -> Page {
         permissions => inertia::defer(async || Permission::all().await).rescue(),
     })
 }
+```
+
+```go Laravel Go icon="golang"
+package users
+
+import (
+    "go.laravel.com/inertia"
+    "go.laravel.com/model"
+    "go.laravel.com/web"
+
+    "app/models"
+)
+
+func Index(r *web.Request) *web.Response {
+    return inertia.Render("Users/Index", inertia.Props{
+        "permissions": inertia.Defer(model.Query[models.Permission]().Get).Rescue(),
+    })
+}
+```
+
+```php Laravel PHP icon="php"
+Route::get('/users', function () {
+    return Inertia::render('Users/Index', [
+        'permissions' => Inertia::defer(fn () => Permission::all(), rescue: true),
+    ]);
+});
 ```
 
 </CodeGroup>
@@ -361,20 +442,26 @@ The rescue state is preserved until you explicitly reload the rescued prop. The 
 
 ## Combining with Once Props
 
-You may chain the `once()` modifier onto a deferred prop to ensure the data is resolved only once and remembered by the client across subsequent navigations.
+You may chain the <RustSpecific>`once()`</RustSpecific><GoSpecific>`Once()`</GoSpecific><PhpSpecific>`once()`</PhpSpecific> modifier onto a deferred prop to ensure the data is resolved only once and remembered by the client across subsequent navigations.
 
 <CodeGroup>
-
-```php Laravel PHP icon="php"
-return Inertia::render('Dashboard', [
-    'stats' => Inertia::defer(fn () => Stats::generate())->once(),
-]);
-```
 
 ```rust Laravel Rust icon="rust"
 inertia::render("Dashboard", props! {
     stats => inertia::defer(async || Stats::generate().await).once(),
 })
+```
+
+```go Laravel Go icon="golang"
+return inertia.Render("Dashboard", inertia.Props{
+    "stats": inertia.Defer(stats.Generate).Once(),
+})
+```
+
+```php Laravel PHP icon="php"
+return Inertia::render('Dashboard', [
+    'stats' => Inertia::defer(fn () => Stats::generate())->once(),
+]);
 ```
 
 </CodeGroup>

@@ -2,6 +2,7 @@
 title: File Uploads
 ---
 
+import { GoSpecific } from "/snippets/go-specific.jsx";
 import { RustSpecific } from "/snippets/rust-specific.jsx";
 
 ## `FormData` Conversion
@@ -147,6 +148,14 @@ However, frameworks such as [Laravel](https://laravel.com/docs/routing#form-meth
 </Note>
 
 </RustSpecific>
+
+<GoSpecific>
+
+<Note>
+  This limitation does not apply to Laravel Go, which natively parses `multipart/form-data` requests for `PUT`, `PATCH`, and `DELETE` routes without requiring `_method` spoofing.
+</Note>
+
+</GoSpecific>
 
 <CodeGroup>
 

@@ -1,9 +1,9 @@
 export const PhpSpecific = ({ children }) => {
     const [code, setCode] = useState(() => {
         if (typeof window === "undefined") {
-            return "Laravel PHP";
+            return null;
         }
-        return localStorage.getItem("code")?.replace(/"/g, "") || "Laravel PHP";
+        return localStorage.getItem("code")?.replace(/"/g, "") || null;
     });
 
     useEffect(() => {

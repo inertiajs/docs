@@ -8,17 +8,9 @@ Live props are refreshed using [partial reloads](/v3/data-props/partial-reloads)
 
 ## Creating Live Props
 
-To create a live prop, <PhpSpecific>use `Inertia::live()`</PhpSpecific><RustSpecific>chain `.live(inertia::on(&event)?)` onto a prop</RustSpecific>, passing the broadcast event that should refresh it.
+To create a live prop, <RustSpecific>chain `.live(inertia::on(&event)?)` onto a prop</RustSpecific><GoSpecific>use `inertia.Live()` or chain `.Live(event)` onto a prop</GoSpecific><PhpSpecific>use `Inertia::live()`</PhpSpecific>, passing the broadcast event that should refresh it.
 
 <CodeGroup>
-
-```php Laravel PHP icon="php"
-use App\Events\OrderUpdated;
-
-return Inertia::render('Orders/Show', [
-    'order' => Inertia::live(fn () => $order, on: new OrderUpdated($order)),
-]);
-```
 
 ```rust Laravel Rust icon="rust"
 use laravel::inertia::{self, Page, props};
@@ -35,25 +27,69 @@ pub async fn show(Params(order_id): Params<i64>) -> laravel::Result<Page> {
 }
 ```
 
+```go Laravel Go icon="golang"
+package orders
+
+import (
+	"context"
+
+	"go.laravel.com/inertia"
+	"go.laravel.com/model"
+	"go.laravel.com/web"
+
+	"app/events"
+	"app/models"
+)
+
+func Show(r *web.Request) *web.Response {
+	id, err := r.PathInt("order")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("Orders/Show", inertia.Props{
+		"order": inertia.Lazy(func(ctx context.Context) (models.Order, error) {
+			return model.Find[models.Order](ctx, id)
+		}).Live(events.OrderUpdated{OrderID: id}),
+	})
+}
+```
+
+```php Laravel PHP icon="php"
+use App\Events\OrderUpdated;
+
+return Inertia::render('Orders/Show', [
+    'order' => Inertia::live(fn () => $order, on: new OrderUpdated($order)),
+]);
+```
+
 </CodeGroup>
 
-Inertia reads the channels from the event's <PhpSpecific>`broadcastOn()`</PhpSpecific><RustSpecific>`broadcast_on()`</RustSpecific> method, and the client reloads the `order` prop whenever the event is broadcast.
+Inertia reads the channels from the event's <RustSpecific>`broadcast_on()`</RustSpecific><GoSpecific>`BroadcastOn()`</GoSpecific><PhpSpecific>`broadcastOn()`</PhpSpecific> method, and the client reloads the `order` prop whenever the event is broadcast.
 
 Live props may be combined with [deferred](/v3/data-props/deferred-props), [once](/v3/data-props/once-props), [optional](/v3/data-props/partial-reloads#lazy-data-evaluation), and always props. An optional live prop is only refreshed after the page has loaded it. [Merge props](/v3/data-props/merging-props) may not be live.
 
 <CodeGroup>
-
-```php Laravel PHP icon="php"
-return Inertia::render('Orders/Show', [
-    'metrics' => Inertia::defer(fn () => $order->metrics())->live(on: new OrderUpdated($order)),
-]);
-```
 
 ```rust Laravel Rust icon="rust"
 Ok(inertia::render("Orders/Show", props! {
     metrics => inertia::defer(async move || order.metrics().await)
         .live(inertia::on(&OrderUpdated { order_id })?),
 }))
+```
+
+```go Laravel Go icon="golang"
+return inertia.Render("Orders/Show", inertia.Props{
+	"metrics": inertia.Defer(func(ctx context.Context) (OrderMetrics, error) {
+		return loadOrderMetrics(ctx, id)
+	}).Live(events.OrderUpdated{OrderID: id}),
+})
+```
+
+```php Laravel PHP icon="php"
+return Inertia::render('Orders/Show', [
+    'metrics' => Inertia::defer(fn () => $order->metrics())->live(on: new OrderUpdated($order)),
+]);
 ```
 
 </CodeGroup>
@@ -181,9 +217,28 @@ createInertiaApp({
 
 ## Listening for Multiple Events
 
-You may listen for more than one event to refresh a prop by <PhpSpecific>passing an array of events to `on:`</PhpSpecific><RustSpecific>chaining `.live(...)` once for each event</RustSpecific>. Each event uses its own channels.
+You may listen for more than one event to refresh a prop by <RustSpecific>chaining `.live(...)` once for each event</RustSpecific><GoSpecific>passing each event to `.Live(...)`</GoSpecific><PhpSpecific>passing an array of events to `on:`</PhpSpecific>. Each event uses its own channels.
 
 <CodeGroup>
+
+```rust Laravel Rust icon="rust"
+Ok(inertia::render("Orders/Show", props! {
+    order => inertia::lazy(async move || Order::find(order_id).await)
+        .live(inertia::on(&OrderUpdated { order_id })?)
+        .live(inertia::on(&OrderShipped { order_id })?),
+}))
+```
+
+```go Laravel Go icon="golang"
+return inertia.Render("Orders/Show", inertia.Props{
+	"order": inertia.Lazy(func(ctx context.Context) (models.Order, error) {
+		return model.Find[models.Order](ctx, id)
+	}).Live(
+		events.OrderUpdated{OrderID: id},
+		events.OrderShipped{OrderID: id},
+	),
+})
+```
 
 ```php Laravel PHP icon="php"
 return Inertia::render('Orders/Show', [
@@ -194,29 +249,15 @@ return Inertia::render('Orders/Show', [
 ]);
 ```
 
-```rust Laravel Rust icon="rust"
-Ok(inertia::render("Orders/Show", props! {
-    order => inertia::lazy(async move || Order::find(order_id).await)
-        .live(inertia::on(&OrderUpdated { order_id })?)
-        .live(inertia::on(&OrderShipped { order_id })?),
-}))
-```
-
 </CodeGroup>
 
 Props listening for the same event are refreshed together in a single request.
 
 ## Channels
 
-Live props listen on every channel your event [broadcasts on](https://laravel.com/docs/broadcasting#defining-broadcast-events). An event broadcasting on both `orders.1` and `orders` therefore refreshes the prop whenever any order changes. You may specify a single channel instead using <PhpSpecific>the `channel` argument</PhpSpecific><RustSpecific>`inertia::on_channel::<Event>(channel)`</RustSpecific>.
+Live props listen on every channel your event [broadcasts on](https://laravel.com/docs/broadcasting#defining-broadcast-events). An event broadcasting on both `orders.1` and `orders` therefore refreshes the prop whenever any order changes. You may specify a single channel instead using <RustSpecific>`inertia::on_channel::<Event>(channel)`</RustSpecific><GoSpecific>`.LiveOn(channel, events...)`</GoSpecific><PhpSpecific>the `channel` argument</PhpSpecific>.
 
 <CodeGroup>
-
-```php Laravel PHP icon="php"
-return Inertia::render('Dashboard', [
-    'metrics' => Inertia::live(fn () => Metrics::today(), on: OrderUpdated::class, channel: new PrivateChannel('orders')),
-]);
-```
 
 ```rust Laravel Rust icon="rust"
 use laravel::broadcast::Channel;
@@ -227,7 +268,32 @@ Ok(inertia::render("Dashboard", props! {
 }))
 ```
 
+```go Laravel Go icon="golang"
+return inertia.Render("Dashboard", inertia.Props{
+	"metrics": inertia.Lazy(loadTodayMetrics).
+		LiveOn(broadcast.Private("orders"), events.OrderUpdated{}),
+})
+```
+
+```php Laravel PHP icon="php"
+return Inertia::render('Dashboard', [
+    'metrics' => Inertia::live(fn () => Metrics::today(), on: OrderUpdated::class, channel: new PrivateChannel('orders')),
+]);
+```
+
 </CodeGroup>
+
+<RustSpecific>
+
+`inertia::on_channel::<Event>(channel)` subscribes without constructing an event value using the event name generated by `#[derive(Event)]`. If your event overrides `broadcast_as` manually, use `inertia::on(&event)?` instead.
+
+</RustSpecific>
+
+<GoSpecific>
+
+With `LiveOn()`, passing a zero value of the event type (such as `events.OrderUpdated{}`) is enough because `LiveOn` only reads the event's name.
+
+</GoSpecific>
 
 <PhpSpecific>
 
@@ -247,15 +313,30 @@ Inertia::live(fn () => $order, on: OrderUpdated::class);
 
 </PhpSpecific>
 
-<RustSpecific>
-
-`inertia::on_channel::<Event>(channel)` subscribes without constructing an event value using the event name generated by `#[derive(Event)]`. If your event overrides `broadcast_as` manually, use `inertia::on(&event)?` instead.
-
-</RustSpecific>
-
 Each channel type is defined by its channel class or constructor:
 
 <CodeGroup>
+
+```rust Laravel Rust icon="rust"
+use laravel::broadcast::Channel;
+
+let channel = Channel::public("stats")?;     // public
+let channel = Channel::private("orders.1")?; // private
+let channel = Channel::presence("room.1")?;  // presence
+
+inertia::lazy(async || value)
+    .live(inertia::on_channel::<OrderUpdated>(channel));
+```
+
+```go Laravel Go icon="golang"
+import "go.laravel.com/broadcast"
+
+channel := broadcast.Public("stats")      // public
+channel := broadcast.Private("orders.1")  // private
+channel := broadcast.Presence("room.1")   // presence
+
+inertia.Lazy(loadValue).LiveOn(channel, events.OrderUpdated{})
+```
 
 ```php Laravel PHP icon="php"
 use Illuminate\Broadcasting\Channel;
@@ -272,32 +353,11 @@ $channel = new EncryptedPrivateChannel('orders.1');   // encrypted private
 Inertia::live($value, on: $event, channel: $channel);
 ```
 
-```rust Laravel Rust icon="rust"
-use laravel::broadcast::Channel;
-
-let channel = Channel::public("stats")?;     // public
-let channel = Channel::private("orders.1")?; // private
-let channel = Channel::presence("room.1")?;  // presence
-
-inertia::lazy(async || value)
-    .live(inertia::on_channel::<OrderUpdated>(channel));
-```
-
 </CodeGroup>
 
-Channels returned from <PhpSpecific>`broadcastOn()`</PhpSpecific><RustSpecific>`broadcast_on()`</RustSpecific> follow the same rules, so wrap non-public channel names in the appropriate channel type.
+Channels returned from <RustSpecific>`broadcast_on()`</RustSpecific><GoSpecific>`BroadcastOn()`</GoSpecific><PhpSpecific>`broadcastOn()`</PhpSpecific> follow the same rules, so wrap non-public channel names in the appropriate channel type.
 
 <CodeGroup>
-
-```php Laravel PHP icon="php"
-public function broadcastOn(): array
-{
-    return [
-        'stats',                        // public
-        new PrivateChannel('orders.1'), // private
-    ];
-}
-```
 
 ```rust Laravel Rust icon="rust"
 use laravel::broadcast::{Broadcast, Channel};
@@ -312,9 +372,30 @@ impl Broadcast for OrderUpdated {
 }
 ```
 
+```go Laravel Go icon="golang"
+import "go.laravel.com/broadcast"
+
+func (e OrderUpdated) BroadcastOn() []broadcast.Channel {
+	return []broadcast.Channel{
+		broadcast.Public("stats"),
+		broadcast.Private("orders.1"),
+	}
+}
+```
+
+```php Laravel PHP icon="php"
+public function broadcastOn(): array
+{
+    return [
+        'stats',                        // public
+        new PrivateChannel('orders.1'), // private
+    ];
+}
+```
+
 </CodeGroup>
 
-Private, presence, and encrypted private channels are [authorized](https://laravel.com/docs/broadcasting#authorizing-channels) through your channel routes (<PhpSpecific>`channels.php`</PhpSpecific><RustSpecific>`src/routes/channels.rs`</RustSpecific>) as usual.
+Private, presence, and encrypted private channels are [authorized](https://laravel.com/docs/broadcasting#authorizing-channels) through your channel routes (<RustSpecific>`src/routes/channels.rs`</RustSpecific><GoSpecific>`routes/channels.go`</GoSpecific><PhpSpecific>`channels.php`</PhpSpecific>) as usual.
 
 ## Throttling
 
@@ -358,12 +439,6 @@ A prop may also define its own throttle.
 
 <CodeGroup>
 
-```php Laravel PHP icon="php"
-return Inertia::render('Dashboard', [
-    'metrics' => Inertia::live(fn () => Metrics::today(), on: new MetricsUpdated, throttle: 5000),
-]);
-```
-
 ```rust Laravel Rust icon="rust"
 use laravel::prelude::*;
 
@@ -372,6 +447,20 @@ Ok(inertia::render("Dashboard", props! {
         .live(inertia::on(&MetricsUpdated)?)
         .throttle(5.seconds()),
 }))
+```
+
+```go Laravel Go icon="golang"
+return inertia.Render("Dashboard", inertia.Props{
+	"metrics": inertia.Lazy(loadTodayMetrics).
+		Live(events.MetricsUpdated{}).
+		Throttle(5 * time.Second),
+})
+```
+
+```php Laravel PHP icon="php"
+return Inertia::render('Dashboard', [
+    'metrics' => Inertia::live(fn () => Metrics::today(), on: new MetricsUpdated, throttle: 5000),
+]);
 ```
 
 </CodeGroup>
@@ -384,31 +473,9 @@ Refreshes pause while the browser tab is hidden and resume when the user returns
 
 ## Broadcasting Values
 
-By default, every listening page requests the new value from the server, so a dashboard open in a thousand tabs turns one event into a thousand requests. To avoid these requests, the event may broadcast the values itself using <PhpSpecific>`Inertia::broadcastProps()`</PhpSpecific><RustSpecific>`Broadcast::broadcast_props()`</RustSpecific>.
+By default, every listening page requests the new value from the server, so a dashboard open in a thousand tabs turns one event into a thousand requests. To avoid these requests, the event may broadcast the values itself using <RustSpecific>`Broadcast::broadcast_props()`</RustSpecific><GoSpecific>a `BroadcastProps()` method on the event</GoSpecific><PhpSpecific>`Inertia::broadcastProps()`</PhpSpecific>.
 
 <CodeGroup>
-
-```php Laravel PHP icon="php"
-class OrderUpdated implements ShouldBroadcast
-{
-    public function __construct(public Order $order) {}
-
-    public function broadcastOn(): PrivateChannel
-    {
-        return new PrivateChannel("orders.{$this->order->id}");
-    }
-
-    public function broadcastWith(): array
-    {
-        return [
-            'order_id' => $this->order->id,
-            ...Inertia::broadcastProps([
-                'order' => OrderResource::make($this->order),
-            ]),
-        ];
-    }
-}
-```
 
 ```rust Laravel Rust icon="rust"
 use laravel::broadcast::{Broadcast, Channel};
@@ -433,9 +500,54 @@ impl Broadcast for OrderUpdated {
 }
 ```
 
+```go Laravel Go icon="golang"
+package events
+
+import (
+	"fmt"
+
+	"go.laravel.com/broadcast"
+)
+
+type OrderUpdated struct {
+	OrderID int64  `json:"order_id"`
+	Status  string `json:"status"`
+}
+
+func (e OrderUpdated) BroadcastOn() []broadcast.Channel {
+	return []broadcast.Channel{broadcast.Private(fmt.Sprintf("orders.%d", e.OrderID))}
+}
+
+func (e OrderUpdated) BroadcastProps() any {
+	return map[string]any{"order": map[string]any{"id": e.OrderID, "status": e.Status}}
+}
+```
+
+```php Laravel PHP icon="php"
+class OrderUpdated implements ShouldBroadcast
+{
+    public function __construct(public Order $order) {}
+
+    public function broadcastOn(): PrivateChannel
+    {
+        return new PrivateChannel("orders.{$this->order->id}");
+    }
+
+    public function broadcastWith(): array
+    {
+        return [
+            'order_id' => $this->order->id,
+            ...Inertia::broadcastProps([
+                'order' => OrderResource::make($this->order),
+            ]),
+        ];
+    }
+}
+```
+
 </CodeGroup>
 
-Inertia writes these values into the page without making a request. Keys are prop names. <PhpSpecific>Values are resolved like page props, supporting resources, `Arrayable` objects, and closures, but not prop types such as `Inertia::optional()`.</PhpSpecific><RustSpecific>Return a JSON object keyed by prop name.</RustSpecific>
+Inertia writes these values into the page without making a request. Keys are prop names. <RustSpecific>Return a JSON object keyed by prop name.</RustSpecific><GoSpecific>Return a value that encodes as a JSON object keyed by prop name.</GoSpecific><PhpSpecific>Values are resolved like page props, supporting resources, `Arrayable` objects, and closures, but not prop types such as `Inertia::optional()`.</PhpSpecific>
 
 Props that don't listen for the event ignore its values, and props the event carries no value for are reloaded as usual. A prop that is already being reloaded also ignores the value, since that request may return newer data.
 
@@ -506,13 +618,9 @@ router.on("live", (event) => {
 
 ## Skipping the Current Connection
 
-Inertia sends the socket ID as an `X-Socket-Id` header on same-origin requests, so the user who triggers a broadcast using <PhpSpecific>`toOthers()`</PhpSpecific><RustSpecific>`to_others()`</RustSpecific> doesn't receive it.
+Inertia sends the socket ID as an `X-Socket-Id` header on same-origin requests, so the user who triggers a broadcast using <RustSpecific>`to_others()`</RustSpecific><GoSpecific>`broadcast.ToOthers(r)`</GoSpecific><PhpSpecific>`toOthers()`</PhpSpecific> doesn't receive it.
 
 <CodeGroup>
-
-```php Laravel PHP icon="php"
-broadcast(new OrderUpdated($order))->toOthers();
-```
 
 ```rust Laravel Rust icon="rust"
 use laravel::broadcast;
@@ -520,6 +628,21 @@ use laravel::broadcast;
 broadcast::event(OrderUpdated { order_id })
     .to_others()
     .await?;
+```
+
+```go Laravel Go icon="golang"
+import (
+	"go.laravel.com/broadcast"
+	"go.laravel.com/event"
+
+	"app/events"
+)
+
+err := event.Dispatch(broadcast.ToOthers(r), events.OrderUpdated{OrderID: id})
+```
+
+```php Laravel PHP icon="php"
+broadcast(new OrderUpdated($order))->toOthers();
 ```
 
 </CodeGroup>

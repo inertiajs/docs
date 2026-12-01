@@ -1,9 +1,9 @@
 export const RustSpecific = ({ children }) => {
     const [code, setCode] = useState(() => {
         if (typeof window === "undefined") {
-            return null;
+            return "Laravel Rust";
         }
-        return localStorage.getItem("code")?.replace(/"/g, "") || null;
+        return localStorage.getItem("code")?.replace(/"/g, "") || "Laravel Rust";
     });
 
     useEffect(() => {

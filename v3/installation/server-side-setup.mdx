@@ -2,9 +2,9 @@
 title: Server-Side Setup
 ---
 
-The first step when installing Inertia is to configure your server-side framework. Inertia maintains official server-side adapters for [Laravel](https://laravel.com/) (both PHP and Rust), and the community maintains [adapters](#other-frameworks) for Rails, Django, Phoenix, and many other frameworks.
+The first step when installing Inertia is to configure your server-side framework. Inertia maintains official server-side adapters for [Laravel](https://laravel.com/) (Rust, Go, and PHP), and the community maintains [adapters](#other-frameworks) for Rails, Django, Phoenix, and many other frameworks.
 
-Inertia is fine-tuned for Laravel, so the documentation examples on this website utilize Laravel PHP and Laravel Rust. For examples of using Inertia with other server-side frameworks, please refer to the framework-specific documentation maintained by the relevant adapter.
+Inertia is fine-tuned for Laravel, so the documentation examples on this website utilize Laravel Rust, Laravel Go, and Laravel PHP. For examples of using Inertia with other server-side frameworks, please refer to the framework-specific documentation maintained by the relevant adapter.
 
 <Card
     icon="laravel"
@@ -13,7 +13,7 @@ Inertia is fine-tuned for Laravel, so the documentation examples on this website
     arrow="true"
     cta="Start building"
 >
-<PhpSpecific>Laravel's starter kits</PhpSpecific><RustSpecific>New Laravel Rust applications (`laravel new --rust`)</RustSpecific> provide out-of-the-box scaffolding for new Inertia applications.
+<RustSpecific>New Laravel Rust applications (`laravel new --rust`)</RustSpecific><GoSpecific>New Laravel Go applications (`laravel new --go`)</GoSpecific><PhpSpecific>Laravel's starter kits</PhpSpecific> provide out-of-the-box scaffolding for new Inertia applications.
 
 These are the fastest way to start building a new Inertia project using Laravel. However, if you would like to manually install or configure Inertia in your application, please consult the documentation below.
 
@@ -23,6 +23,18 @@ These are the fastest way to start building a new Inertia project using Laravel.
 
 <Steps>
     <Step title="Install dependencies">
+        <RustSpecific>
+
+        Inertia support is built into the framework via the `inertia` Cargo feature, which is enabled by default. New Laravel Rust applications created with `laravel new --rust` come pre-configured with Inertia, React, TypeScript, Tailwind, Vite Plus, `HandleInertiaRequests` in `src/http/middleware`, and `resources/views/app.html`, so no separate installation is required.
+
+        </RustSpecific>
+
+        <GoSpecific>
+
+        Inertia support is built into the framework in the `go.laravel.com/inertia` package. New Laravel Go applications created with `laravel new --go` come pre-configured with Inertia, React, TypeScript, Tailwind, Vite Plus, `inertia.Middleware` in `bootstrap/app.go`, and `resources/views/app.html`, so no separate installation is required.
+
+        </GoSpecific>
+
         <PhpSpecific>
 
         Install the Inertia server-side adapter using the Composer package manager.
@@ -32,32 +44,12 @@ These are the fastest way to start building a new Inertia project using Laravel.
         ```
 
         </PhpSpecific>
-
-        <RustSpecific>
-
-        Inertia support is built into the framework via the `inertia` Cargo feature, which is enabled by default. New Laravel Rust applications created with `laravel new --rust` come pre-configured with Inertia, React, TypeScript, Tailwind, Vite Plus, `HandleInertiaRequests` in `src/http/middleware`, and `resources/views/app.html`, so no separate installation is required.
-
-        </RustSpecific>
     </Step>
 
     <Step title="Setup root template">
-        Next, create your <PhpSpecific>`resources/views/app.blade.php`</PhpSpecific><RustSpecific>`resources/views/app.html`</RustSpecific> root template. This root template will be loaded on the first page visit to your application.
+        Next, create your <RustSpecific>`resources/views/app.html`</RustSpecific><GoSpecific>`resources/views/app.html`</GoSpecific><PhpSpecific>`resources/views/app.blade.php`</PhpSpecific> root template. This root template will be loaded on the first page visit to your application.
 
         <CodeGroup>
-
-        ```blade Laravel PHP icon="php" resources/views/app.blade.php
-        <html>
-            <head>
-                <meta charset="utf-8" />
-                <meta name="viewport" content="width=device-width, initial-scale=1">
-                @vite('resources/js/app.js')
-                <x-inertia::head />
-            </head>
-            <body>
-                <x-inertia::app />
-            </body>
-        </html>
-        ```
 
         ```html Laravel Rust icon="rust" resources/views/app.html
         <!DOCTYPE html>
@@ -75,13 +67,37 @@ These are the fastest way to start building a new Inertia project using Laravel.
         </html>
         ```
 
+        ```html Laravel Go icon="golang" resources/views/app.html
+        <!DOCTYPE html>
+        <html lang="en">
+            <head>
+                <meta charset="utf-8" />
+                <meta name="viewport" content="width=device-width, initial-scale=1">
+                {{viteReactRefresh}}
+                {{vite "resources/js/app.tsx" (print "resources/js/pages/" .Component ".tsx")}}
+                {{.Head}}
+            </head>
+            <body>
+                {{.Body}}
+            </body>
+        </html>
+        ```
+
+        ```blade Laravel PHP icon="php" resources/views/app.blade.php
+        <html>
+            <head>
+                <meta charset="utf-8" />
+                <meta name="viewport" content="width=device-width, initial-scale=1">
+                @vite('resources/js/app.js')
+                <x-inertia::head />
+            </head>
+            <body>
+                <x-inertia::app />
+            </body>
+        </html>
+        ```
+
         </CodeGroup>
-
-        <PhpSpecific>
-
-        For React applications, it's recommended to include the `@viteReactRefresh` directive before the `@vite` directive to enable Fast Refresh in development, and you may pass the current page component to `@vite` to [preload the initial page](/v3/advanced/code-splitting#preloading-the-initial-page).
-
-        </PhpSpecific>
 
         <RustSpecific>
 
@@ -89,13 +105,21 @@ These are the fastest way to start building a new Inertia project using Laravel.
 
         </RustSpecific>
 
-        By default, Inertia renders a `<div>` element with an `id` of `app` as the mounting point for your JavaScript application. You may customize the `id` via <PhpSpecific>the `<x-inertia::app>` component</PhpSpecific><RustSpecific>`HandleInertiaRequests::configure`</RustSpecific>.
+        <GoSpecific>
+
+        For React applications, `{{viteReactRefresh}}` enables Fast Refresh in development, and passing the current page component to `{{vite ...}}` [preloads the initial page](/v3/advanced/code-splitting#preloading-the-initial-page).
+
+        </GoSpecific>
+
+        <PhpSpecific>
+
+        For React applications, it's recommended to include the `@viteReactRefresh` directive before the `@vite` directive to enable Fast Refresh in development, and you may pass the current page component to `@vite` to [preload the initial page](/v3/advanced/code-splitting#preloading-the-initial-page).
+
+        </PhpSpecific>
+
+        By default, Inertia renders a `<div>` element with an `id` of `app` as the mounting point for your JavaScript application. You may customize the `id` via <RustSpecific>`HandleInertiaRequests::configure`</RustSpecific><GoSpecific>the `RootID` field of `inertia.Middleware`</GoSpecific><PhpSpecific>the `<x-inertia::app>` component</PhpSpecific>.
 
         <CodeGroup>
-
-        ```blade Laravel PHP icon="php"
-        <x-inertia::app id="custom-app-id" />
-        ```
 
         ```rust Laravel Rust icon="rust"
         use laravel::inertia;
@@ -105,6 +129,16 @@ These are the fastest way to start building a new Inertia project using Laravel.
                 config.root_id("custom-app-id")
             }
         }
+        ```
+
+        ```go Laravel Go icon="golang"
+        m.Web.Append(inertia.Middleware{
+            RootID: "custom-app-id",
+        })
+        ```
+
+        ```blade Laravel PHP icon="php"
+        <x-inertia::app id="custom-app-id" />
         ```
 
         </CodeGroup>
@@ -117,13 +151,9 @@ These are the fastest way to start building a new Inertia project using Laravel.
 
         </PhpSpecific>
 
-        By default, Inertia assumes your root template is named `app` (<PhpSpecific>`resources/views/app.blade.php`</PhpSpecific><RustSpecific>`resources/views/app.html`</RustSpecific>). You may change this <PhpSpecific>using `Inertia::setRootView()`</PhpSpecific><RustSpecific>by overriding `root_view` on `HandleInertiaRequests`</RustSpecific>.
+        By default, Inertia assumes your root template is named `app` (<RustSpecific>`resources/views/app.html`</RustSpecific><GoSpecific>`resources/views/app.html`</GoSpecific><PhpSpecific>`resources/views/app.blade.php`</PhpSpecific>). You may change this <RustSpecific>by overriding `root_view` on `HandleInertiaRequests`</RustSpecific><GoSpecific>via the `RootView` field of `inertia.Middleware`</GoSpecific><PhpSpecific>using `Inertia::setRootView()`</PhpSpecific>.
 
         <CodeGroup>
-
-        ```php Laravel PHP icon="php"
-        Inertia::setRootView('layouts.inertia');
-        ```
 
         ```rust Laravel Rust icon="rust"
         use laravel::inertia::{self, RootPage};
@@ -136,20 +166,20 @@ These are the fastest way to start building a new Inertia project using Laravel.
         }
         ```
 
+        ```go Laravel Go icon="golang"
+        m.Web.Append(inertia.Middleware{
+            RootView: "layouts.inertia",
+        })
+        ```
+
+        ```php Laravel PHP icon="php"
+        Inertia::setRootView('layouts.inertia');
+        ```
+
         </CodeGroup>
     </Step>
 
     <Step title="Register middleware">
-        <PhpSpecific>
-
-        Next, publish the `HandleInertiaRequests` middleware to your application with Artisan:
-
-        ```sh
-        php artisan inertia:middleware
-        ```
-
-        </PhpSpecific>
-
         <RustSpecific>
 
         Next, set up the `HandleInertiaRequests` middleware. New applications already include `HandleInertiaRequests` in `src/http/middleware` implementing the `inertia::Middleware` trait:
@@ -175,19 +205,25 @@ These are the fastest way to start building a new Inertia project using Laravel.
 
         </RustSpecific>
 
-        Once the middleware is in place, append `HandleInertiaRequests` to the `web` middleware group in <PhpSpecific>`bootstrap/app.php`</PhpSpecific><RustSpecific>`src/app.rs`</RustSpecific>.
+        <GoSpecific>
+
+        In Laravel Go, you configure Inertia by appending `inertia.Middleware` directly to the `web` middleware group in `bootstrap/app.go` (after authentication middleware). New applications already include this middleware with a `share` function and an `ErrorPage` component configured.
+
+        </GoSpecific>
+
+        <PhpSpecific>
+
+        Next, publish the `HandleInertiaRequests` middleware to your application with Artisan:
+
+        ```sh
+        php artisan inertia:middleware
+        ```
+
+        </PhpSpecific>
+
+        <RustSpecific>Once the middleware is in place, append `HandleInertiaRequests` to the `web` middleware group in `src/app.rs`.</RustSpecific><GoSpecific>Append `inertia.Middleware` to the `web` middleware group in `bootstrap/app.go`.</GoSpecific><PhpSpecific>Once the middleware is in place, append `HandleInertiaRequests` to the `web` middleware group in `bootstrap/app.php`.</PhpSpecific>
 
         <CodeGroup>
-
-        ```php Laravel PHP icon="php" bootstrap/app.php
-        use App\Http\Middleware\HandleInertiaRequests;
-
-        ->withMiddleware(function (Middleware $middleware) {
-            $middleware->web(append: [
-                HandleInertiaRequests::class,
-            ]);
-        })
-        ```
 
         ```rust Laravel Rust icon="rust" src/app.rs
         use laravel::inertia;
@@ -201,15 +237,76 @@ These are the fastest way to start building a new Inertia project using Laravel.
         })
         ```
 
+        ```go Laravel Go icon="golang" bootstrap/app.go
+        import (
+            laravel "go.laravel.com"
+            "go.laravel.com/config"
+            "go.laravel.com/inertia"
+            "go.laravel.com/web"
+        )
+
+        Middleware: func(m *laravel.Middleware, cfg *config.Config) {
+            m.Web.Append(inertia.Middleware{
+                Share: func(r *web.Request) (inertia.Props, error) {
+                    return inertia.Props{
+                        "name": config.From(r).App.Name,
+                    }, nil
+                },
+                ErrorPage: "Error",
+            })
+        },
+        ```
+
+        ```php Laravel PHP icon="php" bootstrap/app.php
+        use App\Http\Middleware\HandleInertiaRequests;
+
+        ->withMiddleware(function (Middleware $middleware) {
+            $middleware->web(append: [
+                HandleInertiaRequests::class,
+            ]);
+        })
+        ```
+
         </CodeGroup>
 
-        This middleware provides a `version()` method for setting your [asset version](/v3/advanced/asset-versioning), as well as a `share()` method for defining [shared data](/v3/data-props/shared-data).
+        This middleware provides <RustSpecific>a `version()` method for setting your [asset version](/v3/advanced/asset-versioning), as well as a `share()` method for defining [shared data](/v3/data-props/shared-data).</RustSpecific><GoSpecific>a `Version` field for setting your [asset version](/v3/advanced/asset-versioning), as well as a `Share` field for defining [shared data](/v3/data-props/shared-data).</GoSpecific><PhpSpecific>a `version()` method for setting your [asset version](/v3/advanced/asset-versioning), as well as a `share()` method for defining [shared data](/v3/data-props/shared-data).</PhpSpecific>
     </Step>
 
     <Step title="Create your first response">
         That's it, you're ready to start creating Inertia [pages](/v3/the-basics/pages) and rendering them via [responses](/v3/the-basics/responses).
 
         <CodeGroup>
+
+        ```rust Laravel Rust icon="rust"
+        use laravel::inertia::{self, Page, props};
+
+        use crate::models::Event;
+
+        pub async fn show(event: Event) -> Page {
+            inertia::render("Event/Show", props! { event })
+        }
+        ```
+
+        ```go Laravel Go icon="golang"
+        package events
+
+        import (
+            "go.laravel.com/inertia"
+            "go.laravel.com/model"
+            "go.laravel.com/web"
+
+            "app/models"
+        )
+
+        func Show(r *web.Request) *web.Response {
+            event, err := model.FromRoute[models.Event](r, "event")
+            if err != nil {
+                return web.Fail(err)
+            }
+
+            return inertia.Render("Event/Show", inertia.Props{"event": event})
+        }
+        ```
 
         ```php Laravel PHP icon="php"
         use Inertia\Inertia;
@@ -227,16 +324,6 @@ These are the fastest way to start building a new Inertia project using Laravel.
                     ),
                 ]);
             }
-        }
-        ```
-
-        ```rust Laravel Rust icon="rust"
-        use laravel::inertia::{self, Page, props};
-
-        use crate::models::Event;
-
-        pub async fn show(event: Event) -> Page {
-            inertia::render("Event/Show", props! { event })
         }
         ```
 

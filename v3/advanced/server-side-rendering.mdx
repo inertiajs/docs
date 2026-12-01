@@ -3,6 +3,7 @@ title: Server-Side Rendering (SSR)
 ---
 
 import { ClientSpecific } from "/snippets/client-specific.jsx"
+import { GoSpecific } from "/snippets/go-specific.jsx"
 import { PhpSpecific } from "/snippets/php-specific.jsx"
 import { ReactSpecific } from "/snippets/react-specific.jsx"
 import { RustSpecific } from "/snippets/rust-specific.jsx"
@@ -106,20 +107,35 @@ INERTIA_SSR=true
 
 </RustSpecific>
 
+<GoSpecific>
+
+SSR is disabled by default, so enable it in your `.env` file first:
+
+```ini .env
+INERTIA_SSR=true
+```
+
+</GoSpecific>
+
 ### Production
 
 For production, build both bundles and start the SSR server.
 
 <CodeGroup>
 
-```bash Laravel PHP icon="php"
-npm run build
-php artisan inertia:start-ssr
-```
-
 ```bash Laravel Rust icon="rust"
 npm run build:ssr
 node bootstrap/ssr/app.js
+```
+
+```bash Laravel Go icon="golang"
+npm run build:ssr
+node bootstrap/ssr/app.js
+```
+
+```bash Laravel PHP icon="php"
+npm run build
+php artisan inertia:start-ssr
 ```
 
 </CodeGroup>
@@ -129,6 +145,12 @@ node bootstrap/ssr/app.js
 Make sure `INERTIA_SSR=true` is set in your environment and that `bootstrap/ssr/app.js` is built before starting your application binary, because outside debug mode Laravel checks for the bundle once on startup.
 
 </RustSpecific>
+
+<GoSpecific>
+
+Make sure `INERTIA_SSR=true` is set in your environment. Laravel sends each page to `http://127.0.0.1:13714` by default, or to the address configured in `INERTIA_SSR_URL`.
+
+</GoSpecific>
 
 ### Clustering
 
@@ -426,15 +448,31 @@ Once you have built both your client-side and server-side bundles, you may start
 
 <CodeGroup>
 
-```bash Laravel PHP icon="php"
-php artisan inertia:start-ssr
-```
-
 ```bash Laravel Rust icon="rust"
 node bootstrap/ssr/app.js
 ```
 
+```bash Laravel Go icon="golang"
+node bootstrap/ssr/app.js
+```
+
+```bash Laravel PHP icon="php"
+php artisan inertia:start-ssr
+```
+
 </CodeGroup>
+
+<RustSpecific>
+
+You may also invoke the SSR bundle with another JavaScript runtime, such as Bun.
+
+</RustSpecific>
+
+<GoSpecific>
+
+You may also invoke the SSR bundle with another JavaScript runtime, such as Bun.
+
+</GoSpecific>
 
 <PhpSpecific>
 
@@ -450,20 +488,18 @@ The `--runtime` flag on the Artisan command overrides the configured value for a
 
 </PhpSpecific>
 
-<RustSpecific>
-
-You may also invoke the SSR bundle with another JavaScript runtime, such as Bun.
-
-</RustSpecific>
-
 <CodeGroup>
-
-```bash Laravel PHP icon="php"
-php artisan inertia:start-ssr --runtime=bun
-```
 
 ```bash Laravel Rust icon="rust"
 bun bootstrap/ssr/app.js
+```
+
+```bash Laravel Go icon="golang"
+bun bootstrap/ssr/app.js
+```
+
+```bash Laravel PHP icon="php"
+php artisan inertia:start-ssr --runtime=bun
 ```
 
 </CodeGroup>
@@ -488,6 +524,18 @@ When SSR rendering fails, Inertia gracefully falls back to client-side rendering
 
 Common SSR errors are automatically classified. Browser API errors (such as referencing `window` or `document` in server-rendered code) include guidance on moving the code to a lifecycle hook. Components that depend on browser APIs may also be wrapped in [`WhenMounted`](#client-only-components). Component resolution errors suggest checking file paths and casing.
 
+<RustSpecific>
+
+SSR connection and render failures are logged via `tracing` before falling back to client-side rendering.
+
+</RustSpecific>
+
+<GoSpecific>
+
+SSR connection and render failures are reported through `r.Report` and logged before falling back to client-side rendering.
+
+</GoSpecific>
+
 <PhpSpecific>
 
 Inertia also dispatches an `SsrRenderFailed` event on the server. You may listen for this event to log failures or send them to an error tracking service.
@@ -502,12 +550,6 @@ Event::listen(SsrRenderFailed::class, function (SsrRenderFailed $event) {
 ```
 
 </PhpSpecific>
-
-<RustSpecific>
-
-SSR connection and render failures are logged via `tracing` before falling back to client-side rendering.
-
-</RustSpecific>
 
 ### Throwing on Error
 
@@ -534,6 +576,18 @@ You may set the environment variable in your `phpunit.xml` to enable this only d
 </PhpSpecific>
 
 ## Configuring the SSR Request
+
+<RustSpecific>
+
+Laravel Rust's built-in SSR gateway uses a 5-second timeout by default and falls back to client-side rendering when the request fails.
+
+</RustSpecific>
+
+<GoSpecific>
+
+Laravel Go's built-in SSR client uses a 5-second timeout and falls back to client-side rendering when the request fails. To point at an SSR server running on a different address, set `INERTIA_SSR_URL` in your `.env` file.
+
+</GoSpecific>
 
 <PhpSpecific>
 
@@ -564,12 +618,6 @@ Both the timeout and the callback apply to the render request and the health che
 
 </PhpSpecific>
 
-<RustSpecific>
-
-Laravel Rust's built-in SSR gateway uses a 5-second timeout by default and falls back to client-side rendering when the request fails.
-
-</RustSpecific>
-
 ## Disabling SSR
 
 SSR has two layers: the **Vite plugin** serves SSR during development and builds the SSR bundle for production, while the **Laravel adapter** dispatches rendering requests to the SSR server. To fully disable SSR, you should disable both.
@@ -582,14 +630,18 @@ inertia({
 
 <CodeGroup>
 
+```ini Laravel Rust icon="rust" .env
+INERTIA_SSR=false
+```
+
+```ini Laravel Go icon="golang" .env
+INERTIA_SSR=false
+```
+
 ```php Laravel PHP icon="php" config/inertia.php
 'ssr' => [
     'enabled' => false,
 ],
-```
-
-```ini Laravel Rust icon="rust" .env
-INERTIA_SSR=false
 ```
 
 </CodeGroup>
@@ -620,21 +672,29 @@ Sometimes you may wish to skip server-side rendering for certain routes while ke
 
 ### Per-Request
 
-You may disable SSR for a single page or request. <PhpSpecific>Set the `inertia.ssr.enabled` configuration value to `false`.</PhpSpecific><RustSpecific>Chain `without_ssr()` onto `inertia::render()`.</RustSpecific>
+You may disable SSR for a single page or request. <RustSpecific>Chain `without_ssr()` onto `inertia::render()`.</RustSpecific><GoSpecific>Call `inertia.WithoutSSR(r)` before `inertia.Render()`.</GoSpecific><PhpSpecific>Set the `inertia.ssr.enabled` configuration value to `false`.</PhpSpecific>
 
 <CodeGroup>
-
-```php Laravel PHP icon="php"
-if (request()->is('admin/*')) {
-    config(['inertia.ssr.enabled' => false]);
-}
-```
 
 ```rust Laravel Rust icon="rust"
 use laravel::inertia::{self, Page};
 
 pub async fn dashboard() -> Page {
     inertia::render("Admin/Dashboard", ()).without_ssr()
+}
+```
+
+```go Laravel Go icon="golang"
+func Dashboard(r *web.Request) *web.Response {
+    inertia.WithoutSSR(r)
+
+    return inertia.Render("Admin/Dashboard")
+}
+```
+
+```php Laravel PHP icon="php"
+if (request()->is('admin/*')) {
+    config(['inertia.ssr.enabled' => false]);
 }
 ```
 
@@ -746,12 +806,16 @@ When deploying your SSR-enabled app to production, you'll need to build both the
 
 <CodeGroup>
 
-```bash Laravel PHP icon="php"
-php artisan inertia:start-ssr
-```
-
 ```bash Laravel Rust icon="rust"
 node bootstrap/ssr/app.js
+```
+
+```bash Laravel Go icon="golang"
+node bootstrap/ssr/app.js
+```
+
+```bash Laravel PHP icon="php"
+php artisan inertia:start-ssr
 ```
 
 </CodeGroup>
@@ -761,6 +825,12 @@ node bootstrap/ssr/app.js
 Ensure `bootstrap/ssr/app.js` is built before starting your Laravel binary, as outside debug mode Laravel checks for the bundle once on startup.
 
 </RustSpecific>
+
+<GoSpecific>
+
+Ensure `INERTIA_SSR=true` is set in your environment, and set `INERTIA_SSR_URL` if your SSR server runs at an address other than `http://127.0.0.1:13714`.
+
+</GoSpecific>
 
 <PhpSpecific>
 

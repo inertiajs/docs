@@ -2,6 +2,7 @@
 title: Code Splitting
 ---
 
+import { GoSpecific } from "/snippets/go-specific.jsx"
 import { PhpSpecific } from "/snippets/php-specific.jsx"
 import { RustSpecific } from "/snippets/rust-specific.jsx"
 
@@ -59,7 +60,23 @@ resolve: name => {
 
 ## Preloading the Initial Page
 
-On the first visit to your application, the browser must download and execute your main JavaScript bundle before it knows which page component to load. You may avoid this extra round trip by passing the current page component to Vite in your root template (<PhpSpecific>`@vite`</PhpSpecific><RustSpecific>`{{ vite(...) }}`</RustSpecific>), which preloads the page component and its dependencies alongside your main bundle.
+On the first visit to your application, the browser must download and execute your main JavaScript bundle before it knows which page component to load. You may avoid this extra round trip by passing the current page component to Vite in your root template (<RustSpecific>`{{ vite(...) }}`</RustSpecific><GoSpecific>`{{vite ...}}`</GoSpecific><PhpSpecific>`@vite`</PhpSpecific>), which preloads the page component and its dependencies alongside your main bundle.
+
+<RustSpecific>
+
+```html Laravel Rust icon="rust" resources/views/app.html
+{{ vite("resources/js/app.tsx", "resources/js/pages/" ~ page.component ~ ".tsx") }}
+```
+
+</RustSpecific>
+
+<GoSpecific>
+
+```html Laravel Go icon="golang" resources/views/app.html
+{{vite "resources/js/app.tsx" (print "resources/js/pages/" .Component ".tsx")}}
+```
+
+</GoSpecific>
 
 <PhpSpecific>
 
@@ -81,15 +98,7 @@ On the first visit to your application, the browser must download and execute yo
 
 </PhpSpecific>
 
-<RustSpecific>
-
-```html Laravel Rust icon="rust" resources/views/app.html
-{{ vite("resources/js/app.tsx", "resources/js/pages/" ~ page.component ~ ".tsx") }}
-```
-
-</RustSpecific>
-
-The <PhpSpecific>`$page`</PhpSpecific><RustSpecific>`page`</RustSpecific> variable is available in your root template and contains the [page object](/v3/core-concepts/the-protocol#the-page-object).
+<RustSpecific>The `page` variable is available in your root template and contains the [page object](/v3/core-concepts/the-protocol#the-page-object).</RustSpecific><GoSpecific>The `.Component` field is available on the `inertia.Root` value passed to your root template.</GoSpecific><PhpSpecific>The `$page` variable is available in your root template and contains the [page object](/v3/core-concepts/the-protocol#the-page-object).</PhpSpecific>
 
 ### Link Headers
 

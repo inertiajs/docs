@@ -4,11 +4,60 @@ title: Responses
 
 ## Creating Responses
 
-Creating an Inertia response is simple. To get started, invoke <PhpSpecific>`Inertia::render()`</PhpSpecific><RustSpecific>`inertia::render()`</RustSpecific> within your controller or route handler, providing both the name of the [JavaScript page component](/v3/the-basics/pages) that you wish to render, as well as any properties (data) for the page.
+Creating an Inertia response is simple. To get started, invoke <RustSpecific>`inertia::render()`</RustSpecific><GoSpecific>`inertia.Render()`</GoSpecific><PhpSpecific>`Inertia::render()`</PhpSpecific> within your controller or route handler, providing both the name of the [JavaScript page component](/v3/the-basics/pages) that you wish to render, as well as any properties (data) for the page.
 
 In the example below, we will pass a single property (`event`) which contains four attributes (`id`, `title`, `start_date` and `description`) to the `Event/Show` page component.
 
 <CodeGroup>
+
+```rust Laravel Rust icon="rust"
+use laravel::inertia::{self, Page, props};
+use serde_json::json;
+
+use crate::models::Event;
+
+pub async fn show(event: Event) -> Page {
+    inertia::render(
+        "Event/Show",
+        props! {
+            event => json!({
+                "id": event.id,
+                "title": event.title,
+                "start_date": event.start_date,
+                "description": event.description,
+            }),
+        },
+    )
+}
+```
+
+```go Laravel Go icon="golang"
+package events
+
+import (
+    "go.laravel.com/inertia"
+    "go.laravel.com/model"
+    "go.laravel.com/web"
+
+    "app/models"
+)
+
+func Show(r *web.Request) *web.Response {
+    event, err := model.FromRoute[models.Event](r, "event")
+    if err != nil {
+        return web.Fail(err)
+    }
+
+    return inertia.Render("Event/Show", inertia.Props{
+        "event": map[string]any{
+            "id":          event.ID,
+            "title":       event.Title,
+            "start_date":  event.StartDate,
+            "description": event.Description,
+        },
+    })
+}
+```
 
 ```php Laravel PHP icon="php"
 use Inertia\Inertia;
@@ -36,27 +85,6 @@ class EventsController extends Controller
             ),
         ]);
     }
-}
-```
-
-```rust Laravel Rust icon="rust"
-use laravel::inertia::{self, Page, props};
-use serde_json::json;
-
-use crate::models::Event;
-
-pub async fn show(event: Event) -> Page {
-    inertia::render(
-        "Event/Show",
-        props! {
-            event => json!({
-                "id": event.id,
-                "title": event.title,
-                "start_date": event.start_date,
-                "description": event.description,
-            }),
-        },
-    )
 }
 ```
 
@@ -96,34 +124,6 @@ To pass data from the server to your page components, you can use properties. Yo
 
 <CodeGroup>
 
-```php Laravel PHP icon="php"
-use App\Models\User;
-use Illuminate\Http\Resources\Json\JsonResource;
-
-Inertia::render('Dashboard', [
-    // Primitive values
-    'title' => 'Dashboard',
-    'count' => 42,
-    'active' => true,
-
-    // Arrays and objects
-    'settings' => ['theme' => 'dark', 'notifications' => true],
-
-    // Arrayable objects (Collections, Models, etc.)
-    'user' => auth()->user(), // Eloquent model
-    'users' => User::all(), // Eloquent collection
-
-    // API Resources
-    'profile' => new UserResource(auth()->user()),
-
-    // Responsable objects
-    'data' => new JsonResponse(['key' => 'value']),
-
-    // Closures
-    'timestamp' => fn() => now()->timestamp,
-]);
-```
-
 ```rust Laravel Rust icon="rust"
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
@@ -154,19 +154,89 @@ pub async fn index(request: Request) -> laravel::Result<Page> {
 }
 ```
 
+```go Laravel Go icon="golang"
+package dashboard
+
+import (
+    "go.laravel.com/inertia"
+    "go.laravel.com/model"
+    "go.laravel.com/web"
+
+    "app/models"
+)
+
+func Index(r *web.Request) *web.Response {
+    users, err := model.Query[models.User]().Get(r)
+    if err != nil {
+        return web.Fail(err)
+    }
+
+    return inertia.Render("Dashboard", inertia.Props{
+        // Primitive values
+        "title":  "Dashboard",
+        "count":  42,
+        "active": true,
+
+        // Nested maps and objects
+        "settings": map[string]any{"theme": "dark", "notifications": true},
+
+        // Models and slices (any JSON-serializable value)
+        "user":  models.CurrentUser(r),
+        "users": users,
+
+        // Lazy functions
+        "allUsers": inertia.Lazy(model.Query[models.User]().Get),
+    })
+}
+```
+
+```php Laravel PHP icon="php"
+use App\Models\User;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+Inertia::render('Dashboard', [
+    // Primitive values
+    'title' => 'Dashboard',
+    'count' => 42,
+    'active' => true,
+
+    // Arrays and objects
+    'settings' => ['theme' => 'dark', 'notifications' => true],
+
+    // Arrayable objects (Collections, Models, etc.)
+    'user' => auth()->user(), // Eloquent model
+    'users' => User::all(), // Eloquent collection
+
+    // API Resources
+    'profile' => new UserResource(auth()->user()),
+
+    // Responsable objects
+    'data' => new JsonResponse(['key' => 'value']),
+
+    // Closures
+    'timestamp' => fn() => now()->timestamp,
+]);
+```
+
 </CodeGroup>
-
-<PhpSpecific>
-
-Arrayable objects like Eloquent models and collections are automatically converted using their `toArray()` method, and Responsable objects like API resources and JSON responses are resolved through their `toResponse()` method.
-
-</PhpSpecific>
 
 <RustSpecific>
 
 Any `Serialize` value can be passed to `props!`, and private model fields marked `#[serde(skip)]` are automatically omitted.
 
 </RustSpecific>
+
+<GoSpecific>
+
+Any JSON-serializable value may be passed in `inertia.Props`, and private model fields tagged with `json:"-"` are automatically omitted.
+
+</GoSpecific>
+
+<PhpSpecific>
+
+Arrayable objects like Eloquent models and collections are automatically converted using their `toArray()` method, and Responsable objects like API resources and JSON responses are resolved through their `toResponse()` method.
+
+</PhpSpecific>
 
 Integers outside JavaScript's safe range lose precision in the browser. You may preserve them as native `BigInt` values using [big integer support](/v3/advanced/big-integers).
 
@@ -240,6 +310,42 @@ return Inertia::render('Dashboard', [
 
 ## `ProvidesInertiaProperties` Interface
 
+<RustSpecific>
+
+You can group typed props into any `#[derive(Serialize)]` struct (or implement `IntoProps`) and pass it directly to `inertia::render()`:
+
+```rust
+#[derive(Serialize)]
+struct ShowProps {
+    user: User,
+    can_edit: bool,
+}
+
+inertia::render("Users/Show", ShowProps { user, can_edit: true })
+```
+
+</RustSpecific>
+
+<GoSpecific>
+
+For compile-time type-checked props, define a struct with `json` tags and a `Component() string` method (satisfying `inertia.Page`), then pass it to `inertia.RenderPage()`:
+
+```go
+type ShowUserPage struct {
+    User    models.User `json:"user"`
+    CanEdit bool        `json:"canEdit"`
+}
+
+func (ShowUserPage) Component() string { return "Users/Show" }
+
+return inertia.RenderPage(ShowUserPage{
+    User:    user,
+    CanEdit: true,
+})
+```
+
+</GoSpecific>
+
 <PhpSpecific>
 
 You may want to group related props together for reusability across different pages. You can accomplish this by implementing the `ProvidesInertiaProperties` interface.
@@ -304,64 +410,62 @@ public function index(UserPermissions $permissions)
 
 </PhpSpecific>
 
-<RustSpecific>
-
-You can group typed props into any `#[derive(Serialize)]` struct (or implement `IntoProps`) and pass it directly to `inertia::render()`:
-
-```rust
-#[derive(Serialize)]
-struct ShowProps {
-    user: User,
-    can_edit: bool,
-}
-
-inertia::render("Users/Show", ShowProps { user, can_edit: true })
-```
-
-</RustSpecific>
-
 ## Root Template Data
 
-There are situations where you may want to access your prop data in your application's root template. For example, you may want to add a meta description tag, Twitter card meta tags, or Facebook Open Graph meta tags. You can access this data via the <PhpSpecific>`$page` variable in Blade</PhpSpecific><RustSpecific>`page` variable in MiniJinja</RustSpecific>.
+There are situations where you may want to access your prop data in your application's root template. For example, you may want to add a meta description tag, Twitter card meta tags, or Facebook Open Graph meta tags. You can access this data via the <RustSpecific>`page` variable in MiniJinja</RustSpecific><GoSpecific>`.Props` field on `inertia.Root` in your Go HTML template</GoSpecific><PhpSpecific>`$page` variable in Blade</PhpSpecific>.
 
 <CodeGroup>
-
-```blade Laravel PHP icon="php"
-<meta name="twitter:title" content="{{ $page['props']['event']->title }}">
-```
 
 ```html Laravel Rust icon="rust"
 <meta name="twitter:title" content="{{ page.props.event.title }}">
 ```
 
+```html Laravel Go icon="golang"
+<meta name="twitter:title" content="{{.Props.event.Title}}">
+```
+
+```blade Laravel PHP icon="php"
+<meta name="twitter:title" content="{{ $page['props']['event']->title }}">
+```
+
 </CodeGroup>
 
-Sometimes you may even want to provide data to the root template that will not be sent to your JavaScript page component. This can be accomplished by invoking <PhpSpecific>`withViewData`</PhpSpecific><RustSpecific>`with_view_data`</RustSpecific>.
+Sometimes you may even want to provide data to the root template that will not be sent to your JavaScript page component. This can be accomplished by invoking <RustSpecific>`with_view_data`</RustSpecific><GoSpecific>`inertia.ViewData`</GoSpecific><PhpSpecific>`withViewData`</PhpSpecific>.
 
 <CodeGroup>
-
-```php Laravel PHP icon="php"
-return Inertia::render('Event', ['event' => $event])
-    ->withViewData(['meta' => $event->meta]);
-```
 
 ```rust Laravel Rust icon="rust"
 inertia::render("Event", props! { event })
     .with_view_data("meta", &event.meta)
 ```
 
+```go Laravel Go icon="golang"
+inertia.ViewData(r, "meta", event.Meta)
+
+return inertia.Render("Event", inertia.Props{"event": event})
+```
+
+```php Laravel PHP icon="php"
+return Inertia::render('Event', ['event' => $event])
+    ->withViewData(['meta' => $event->meta]);
+```
+
 </CodeGroup>
 
-After invoking <PhpSpecific>`withViewData`</PhpSpecific><RustSpecific>`with_view_data`</RustSpecific>, you can access the defined data as you would typically access a template variable.
+After invoking <RustSpecific>`with_view_data`</RustSpecific><GoSpecific>`inertia.ViewData`</GoSpecific><PhpSpecific>`withViewData`</PhpSpecific>, you can access the defined data <RustSpecific>as you would typically access a template variable</RustSpecific><GoSpecific>from `.Data` in your root template</GoSpecific><PhpSpecific>as you would typically access a template variable</PhpSpecific>.
 
 <CodeGroup>
 
-```blade Laravel PHP icon="php"
-<meta name="description" content="{{ $meta }}">
-```
-
 ```html Laravel Rust icon="rust"
 <meta name="description" content="{{ meta }}">
+```
+
+```html Laravel Go icon="golang"
+<meta name="description" content="{{.Data.meta}}">
+```
+
+```blade Laravel PHP icon="php"
+<meta name="description" content="{{ $meta }}">
 ```
 
 </CodeGroup>

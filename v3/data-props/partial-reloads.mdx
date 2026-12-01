@@ -130,16 +130,9 @@ import { inertia, Link } from '@inertiajs/svelte'
 
 ## Lazy Data Evaluation
 
-For partial reloads to be most effective, be sure to also use lazy data evaluation when returning props from your server-side routes or controllers. This can be accomplished by wrapping optional page data in <PhpSpecific>a closure</PhpSpecific><RustSpecific>`inertia::lazy()`</RustSpecific>.
+For partial reloads to be most effective, be sure to also use lazy data evaluation when returning props from your server-side routes or controllers. This can be accomplished by wrapping optional page data in <RustSpecific>`inertia::lazy()`</RustSpecific><GoSpecific>`inertia.Lazy()` (or a `func(context.Context) (T, error)` function)</GoSpecific><PhpSpecific>a closure</PhpSpecific>.
 
 <CodeGroup>
-
-```php Laravel PHP icon="php"
-return Inertia::render('Users/Index', [
-    'users' => fn () => User::all(),
-    'companies' => fn () => Company::all(),
-]);
-```
 
 ```rust Laravel Rust icon="rust"
 use laravel::inertia::{self, Page, props};
@@ -154,19 +147,39 @@ pub async fn index() -> Page {
 }
 ```
 
+```go Laravel Go icon="golang"
+package users
+
+import (
+    "go.laravel.com/inertia"
+    "go.laravel.com/model"
+    "go.laravel.com/web"
+
+    "app/models"
+)
+
+func Index(r *web.Request) *web.Response {
+    return inertia.Render("Users/Index", inertia.Props{
+        "users":     inertia.Lazy(model.Query[models.User]().Get),
+        "companies": inertia.Lazy(model.Query[models.Company]().Get),
+    })
+}
+```
+
+```php Laravel PHP icon="php"
+return Inertia::render('Users/Index', [
+    'users' => fn () => User::all(),
+    'companies' => fn () => Company::all(),
+]);
+```
+
 </CodeGroup>
 
 When Inertia performs a request, it will determine which data is required and only then will it evaluate the callback. This can significantly increase the performance of pages that contain a lot of optional data.
 
-Additionally, Inertia provides <PhpSpecific>`Inertia::optional()`</PhpSpecific><RustSpecific>`inertia::optional()`</RustSpecific> to specify that a prop should never be included unless explicitly requested using the `only` option:
+Additionally, Inertia provides <RustSpecific>`inertia::optional()`</RustSpecific><GoSpecific>`inertia.Optional()`</GoSpecific><PhpSpecific>`Inertia::optional()`</PhpSpecific> to specify that a prop should never be included unless explicitly requested using the `only` option:
 
 <CodeGroup>
-
-```php Laravel PHP icon="php"
-return Inertia::render('Users/Index', [
-    'users' => Inertia::optional(fn () => User::all()),
-]);
-```
 
 ```rust Laravel Rust icon="rust"
 inertia::render("Users/Index", props! {
@@ -174,17 +187,23 @@ inertia::render("Users/Index", props! {
 })
 ```
 
-</CodeGroup>
-
-On the inverse, you can use <PhpSpecific>`Inertia::always()`</PhpSpecific><RustSpecific>`inertia::always()`</RustSpecific> to specify that a prop should always be included, even if it has not been explicitly required in a partial reload.
-
-<CodeGroup>
+```go Laravel Go icon="golang"
+return inertia.Render("Users/Index", inertia.Props{
+    "users": inertia.Optional(model.Query[models.User]().Get),
+})
+```
 
 ```php Laravel PHP icon="php"
 return Inertia::render('Users/Index', [
-    'users' => Inertia::always(User::all()),
+    'users' => Inertia::optional(fn () => User::all()),
 ]);
 ```
+
+</CodeGroup>
+
+On the inverse, you can use <RustSpecific>`inertia::always()`</RustSpecific><GoSpecific>`inertia.Always()`</GoSpecific><PhpSpecific>`Inertia::always()`</PhpSpecific> to specify that a prop should always be included, even if it has not been explicitly required in a partial reload.
+
+<CodeGroup>
 
 ```rust Laravel Rust icon="rust"
 inertia::render("Users/Index", props! {
@@ -192,20 +211,26 @@ inertia::render("Users/Index", props! {
 })
 ```
 
+```go Laravel Go icon="golang"
+users, err := model.Query[models.User]().Get(r.Context())
+if err != nil {
+    return web.Fail(err)
+}
+
+return inertia.Render("Users/Index", inertia.Props{
+    "users": inertia.Always(users),
+})
+```
+
+```php Laravel PHP icon="php"
+return Inertia::render('Users/Index', [
+    'users' => Inertia::always(User::all()),
+]);
+```
+
 </CodeGroup>
 
 Here's a summary of each approach:
-
-<PhpSpecific>
-
-| Syntax | Standard Visits | Partial Reloads | Evaluated |
-| :-- | :-- | :-- | :-- |
-| <span style={{whiteSpace: 'nowrap'}}>`User::all()`</span> | Always | Optionally | Always |
-| <span style={{whiteSpace: 'nowrap'}}>`fn () => User::all()`</span> | Always | Optionally | Only when needed |
-| <span style={{whiteSpace: 'nowrap'}}>`Inertia::optional(fn () => User::all())`</span> | Never | Optionally | Only when needed |
-| <span style={{whiteSpace: 'nowrap'}}>`Inertia::always(fn () => User::all())`</span> | Always | Always | Always |
-
-</PhpSpecific>
 
 <RustSpecific>
 
@@ -218,9 +243,31 @@ Here's a summary of each approach:
 
 </RustSpecific>
 
+<GoSpecific>
+
+| Syntax | Standard Visits | Partial Reloads | Evaluated |
+| :-- | :-- | :-- | :-- |
+| <span style={{whiteSpace: 'nowrap'}}>`users`</span> | Always | Optionally | Always |
+| <span style={{whiteSpace: 'nowrap'}}>`inertia.Lazy(model.Query[models.User]().Get)`</span> | Always | Optionally | Only when needed |
+| <span style={{whiteSpace: 'nowrap'}}>`inertia.Optional(model.Query[models.User]().Get)`</span> | Never | Optionally | Only when needed |
+| <span style={{whiteSpace: 'nowrap'}}>`inertia.Always(model.Query[models.User]().Get)`</span> | Always | Always | Always |
+
+</GoSpecific>
+
+<PhpSpecific>
+
+| Syntax | Standard Visits | Partial Reloads | Evaluated |
+| :-- | :-- | :-- | :-- |
+| <span style={{whiteSpace: 'nowrap'}}>`User::all()`</span> | Always | Optionally | Always |
+| <span style={{whiteSpace: 'nowrap'}}>`fn () => User::all()`</span> | Always | Optionally | Only when needed |
+| <span style={{whiteSpace: 'nowrap'}}>`Inertia::optional(fn () => User::all())`</span> | Never | Optionally | Only when needed |
+| <span style={{whiteSpace: 'nowrap'}}>`Inertia::always(fn () => User::all())`</span> | Always | Always | Always |
+
+</PhpSpecific>
+
 ## Preserving Errors
 
-Since the Laravel adapter shares errors as an always prop (<PhpSpecific>`Inertia::always()`</PhpSpecific><RustSpecific>`inertia::always()`</RustSpecific>), they are included in every response, even partial reloads where no validation runs. This means an empty error bag from the server will overwrite any existing client-side validation errors. You may use the `preserveErrors` option to keep existing errors when the server doesn't return new ones.
+Since the Laravel adapter shares errors as an always prop (<RustSpecific>`inertia::always()`</RustSpecific><GoSpecific>`inertia.Always()`</GoSpecific><PhpSpecific>`Inertia::always()`</PhpSpecific>), they are included in every response, even partial reloads where no validation runs. This means an empty error bag from the server will overwrite any existing client-side validation errors. You may use the `preserveErrors` option to keep existing errors when the server doesn't return new ones.
 
 <CodeGroup>
 
@@ -255,20 +302,26 @@ router.reload({
 
 ## Combining with Once Props
 
-You may chain the `once()` modifier onto an optional prop to ensure the data is resolved only once and remembered by the client across subsequent navigations.
+You may chain the <RustSpecific>`once()`</RustSpecific><GoSpecific>`Once()`</GoSpecific><PhpSpecific>`once()`</PhpSpecific> modifier onto an optional prop to ensure the data is resolved only once and remembered by the client across subsequent navigations.
 
 <CodeGroup>
-
-```php Laravel PHP icon="php"
-return Inertia::render('Users/Index', [
-    'users' => Inertia::optional(fn () => User::all())->once(),
-]);
-```
 
 ```rust Laravel Rust icon="rust"
 inertia::render("Users/Index", props! {
     users => inertia::optional(async || User::all().await).once(),
 })
+```
+
+```go Laravel Go icon="golang"
+return inertia.Render("Users/Index", inertia.Props{
+    "users": inertia.Optional(model.Query[models.User]().Get).Once(),
+})
+```
+
+```php Laravel PHP icon="php"
+return Inertia::render('Users/Index', [
+    'users' => Inertia::optional(fn () => User::all())->once(),
+]);
 ```
 
 </CodeGroup>

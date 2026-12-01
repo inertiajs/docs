@@ -6,17 +6,9 @@ Inertia's infinite scroll feature loads additional pages of content as users scr
 
 ## Server-Side
 
-To configure your paginated data for infinite scrolling, use <PhpSpecific>`Inertia::scroll()`</PhpSpecific><RustSpecific>`inertia::scroll_with()` (or `inertia::scroll()` for an already-fetched paginator)</RustSpecific> when returning your response. This automatically configures the proper merge behavior and normalizes pagination metadata for the front-end component.
+To configure your paginated data for infinite scrolling, use <RustSpecific>`inertia::scroll_with()` (or `inertia::scroll()` for an already-fetched paginator)</RustSpecific><GoSpecific>`inertia.Scroll()`</GoSpecific><PhpSpecific>`Inertia::scroll()`</PhpSpecific> when returning your response. This automatically configures the proper merge behavior and normalizes pagination metadata for the front-end component.
 
 <CodeGroup>
-
-```php Laravel PHP icon="php"
-Route::get('/users', function () {
-    return Inertia::render('Users/Index', [
-        'users' => Inertia::scroll(fn () => User::paginate())
-    ]);
-});
-```
 
 ```rust Laravel Rust icon="rust"
 use laravel::inertia::{self, Page, props};
@@ -32,9 +24,39 @@ pub async fn index() -> Page {
 }
 ```
 
+```go Laravel Go icon="golang"
+package users
+
+import (
+	"context"
+
+	"go.laravel.com/inertia"
+	"go.laravel.com/model"
+	"go.laravel.com/web"
+
+	"app/models"
+)
+
+func Index(r *web.Request) *web.Response {
+	return inertia.Render("Users/Index", inertia.Props{
+		"users": inertia.Scroll(func(ctx context.Context) (any, error) {
+			return model.Query[models.User]().OrderBy("id").Paginate(ctx, r.Page(15))
+		}),
+	})
+}
+```
+
+```php Laravel PHP icon="php"
+Route::get('/users', function () {
+    return Inertia::render('Users/Index', [
+        'users' => Inertia::scroll(fn () => User::paginate())
+    ]);
+});
+```
+
 </CodeGroup>
 
-Scroll props work with Laravel's standard, simple, and cursor paginators (<PhpSpecific>`paginate`, `simplePaginate`, and `cursorPaginate`</PhpSpecific><RustSpecific>`paginate`, `simple_paginate`, and `cursor_paginate`</RustSpecific>)<PhpSpecific>, as well as pagination data wrapped in [Eloquent API resources](https://laravel.com/docs/eloquent-resources)</PhpSpecific>. For more details, check out the [scroll method](#inertia-scroll-method) documentation.
+Scroll props work with Laravel's standard, simple, and cursor paginators (<RustSpecific>`paginate`, `simple_paginate`, and `cursor_paginate`</RustSpecific><GoSpecific>`Paginate`, `SimplePaginate`, and `CursorPaginate`</GoSpecific><PhpSpecific>`paginate`, `simplePaginate`, and `cursorPaginate`</PhpSpecific>)<PhpSpecific>, as well as pagination data wrapped in [Eloquent API resources](https://laravel.com/docs/eloquent-resources)</PhpSpecific>. For more details, check out the [scroll method](#inertia-scroll-method) documentation.
 
 ## Client-Side
 
@@ -920,19 +942,6 @@ Sometimes you may need to render multiple infinite scroll components on a single
 
 <CodeGroup>
 
-```php Laravel PHP icon="php"
-Route::get('/dashboard', function () {
-    return Inertia::render('Dashboard', [
-        'users' => Inertia::scroll(
-            fn() => User::paginate(pageName: 'users')
-        ),
-        'orders' => Inertia::scroll(
-            fn() => Order::paginate(pageName: 'orders')
-        ),
-    ]);
-});
-```
-
 ```rust Laravel Rust icon="rust"
 use laravel::inertia::{self, Page, props};
 
@@ -948,6 +957,44 @@ pub async fn dashboard() -> Page {
         }),
     })
 }
+```
+
+```go Laravel Go icon="golang"
+package dashboard
+
+import (
+	"context"
+
+	"go.laravel.com/inertia"
+	"go.laravel.com/model"
+	"go.laravel.com/web"
+
+	"app/models"
+)
+
+func Index(r *web.Request) *web.Response {
+	return inertia.Render("Dashboard", inertia.Props{
+		"users": inertia.Scroll(func(ctx context.Context) (any, error) {
+			return model.Query[models.User]().OrderBy("id").Paginate(ctx, r.PageNamed("users", 15))
+		}),
+		"orders": inertia.Scroll(func(ctx context.Context) (any, error) {
+			return model.Query[models.Order]().OrderBy("id").Paginate(ctx, r.PageNamed("orders", 15))
+		}),
+	})
+}
+```
+
+```php Laravel PHP icon="php"
+Route::get('/dashboard', function () {
+    return Inertia::render('Dashboard', [
+        'users' => Inertia::scroll(
+            fn() => User::paginate(pageName: 'users')
+        ),
+        'orders' => Inertia::scroll(
+            fn() => Order::paginate(pageName: 'orders')
+        ),
+    ]);
+});
 ```
 
 </CodeGroup>
@@ -1038,19 +1085,9 @@ The component exposes the following methods:
 
 ## Inertia::scroll() Method
 
-<PhpSpecific>`Inertia::scroll()` provides</PhpSpecific><RustSpecific>`inertia::scroll()` and `inertia::scroll_with()` provide</RustSpecific> server-side configuration for infinite scrolling, automatically configuring the proper merge behavior so that new data is appended or prepended to existing content instead of replacing it and normalizing pagination metadata for the front-end component.
+<RustSpecific>`inertia::scroll()` and `inertia::scroll_with()` provide</RustSpecific><GoSpecific>`inertia.Scroll()` provides</GoSpecific><PhpSpecific>`Inertia::scroll()` provides</PhpSpecific> server-side configuration for infinite scrolling, automatically configuring the proper merge behavior so that new data is appended or prepended to existing content instead of replacing it and normalizing pagination metadata for the front-end component.
 
 <CodeGroup>
-
-```php Laravel PHP icon="php"
-// Works with all Laravel pagination methods...
-Inertia::scroll(User::paginate(20));
-Inertia::scroll(User::simplePaginate(20));
-Inertia::scroll(User::cursorPaginate(20));
-
-// Works with API resources...
-Inertia::scroll(UserResource::collection(User::paginate(20)));
-```
 
 ```rust Laravel Rust icon="rust"
 // Lazily evaluate the paginator (recommended when the page has other props)...
@@ -1063,11 +1100,51 @@ let users = User::query().order_by(User::id).paginate(20).await?;
 inertia::scroll(users);
 ```
 
+```go Laravel Go icon="golang"
+// Lazily evaluate the paginator (recommended when the page has other props)...
+inertia.Scroll(func(ctx context.Context) (any, error) {
+	return model.Query[models.User]().OrderBy("id").Paginate(ctx, r.Page(20))
+})
+inertia.Scroll(func(ctx context.Context) (any, error) {
+	return model.Query[models.User]().OrderBy("id").SimplePaginate(ctx, r.Page(20))
+})
+inertia.Scroll(func(ctx context.Context) (any, error) {
+	return model.Query[models.User]().OrderBy("id").CursorPaginate(ctx, r.Page(20))
+})
+
+// Or wrap an already-fetched paginator...
+users, err := model.Query[models.User]().OrderBy("id").Paginate(r, r.Page(20))
+if err != nil {
+	return web.Fail(err)
+}
+inertia.Scroll(users)
+```
+
+```php Laravel PHP icon="php"
+// Works with all Laravel pagination methods...
+Inertia::scroll(User::paginate(20));
+Inertia::scroll(User::simplePaginate(20));
+Inertia::scroll(User::cursorPaginate(20));
+
+// Works with API resources...
+Inertia::scroll(UserResource::collection(User::paginate(20)));
+```
+
 </CodeGroup>
 
 If you don't use Laravel's built-in paginators or use a different wrapper key, you may customize the wrapper key (`data` by default) and provide custom pagination metadata.
 
 <CodeGroup>
+
+```rust Laravel Rust icon="rust"
+// Customize the data wrapper key (defaults to "data")...
+inertia::scroll(custom_paginated_data).wrapper("items");
+```
+
+```go Laravel Go icon="golang"
+// Customize the data wrapper key (defaults to "data")...
+inertia.Scroll(customPaginatedData).Wrapper("items")
+```
 
 ```php Laravel PHP icon="php"
 // Customize the data wrapper key (defaults to 'data')...
@@ -1077,29 +1154,11 @@ Inertia::scroll($customPaginatedData, wrapper: 'items');
 Inertia::scroll($data, metadata: $metadataProvider);
 ```
 
-```rust Laravel Rust icon="rust"
-// Customize the data wrapper key (defaults to "data")...
-inertia::scroll(custom_paginated_data).wrapper("items");
-```
-
 </CodeGroup>
 
-To integrate a custom pagination type, implement `ProvidesScrollMetadata`. <PhpSpecific>You may pass an instance or callback to the `metadata` argument.</PhpSpecific><RustSpecific>Implement the `ProvidesScrollMetadata` trait on your paginated type so `inertia::scroll()` and `inertia::scroll_with()` can read its metadata directly.</RustSpecific>
+To integrate a custom pagination type, <RustSpecific>implement the `ProvidesScrollMetadata` trait on your paginated type so `inertia::scroll()` and `inertia::scroll_with()` can read its metadata directly.</RustSpecific><GoSpecific>define a `ScrollMetadata() pagination.ScrollMetadata` method on your paginated type so `inertia.Scroll()` can read its metadata directly.</GoSpecific><PhpSpecific>implement `ProvidesScrollMetadata`. You may pass an instance or callback to the `metadata` argument.</PhpSpecific>
 
 <CodeGroup>
-
-```php Laravel PHP icon="php"
-use League\Fractal\Resource\Collection;
-
-class FractalScrollMetadata implements ProvidesScrollMetadata
-{
-    public function __construct(protected Collection $resource) {}
-    public function getPageName(): string {}
-    public function getPreviousPage(): int|string|null {}
-    public function getNextPage(): int|string|null {}
-    public function getCurrentPage(): int|string|null {}
-}
-```
 
 ```rust Laravel Rust icon="rust"
 use laravel::inertia::{ProvidesScrollMetadata, ScrollMetadata};
@@ -1119,11 +1178,63 @@ impl<T> ProvidesScrollMetadata for CustomPage<T> {
 }
 ```
 
+```go Laravel Go icon="golang"
+import "go.laravel.com/pagination"
+
+type CustomPage[T any] struct {
+	Items       []T `json:"items"`
+	CurrentPage int `json:"current_page"`
+	LastPage    int `json:"last_page"`
+}
+
+func (p CustomPage[T]) ScrollMetadata() pagination.ScrollMetadata {
+	var prev, next any
+	if p.CurrentPage > 1 {
+		prev = p.CurrentPage - 1
+	}
+	if p.CurrentPage < p.LastPage {
+		next = p.CurrentPage + 1
+	}
+
+	return pagination.ScrollMetadata{
+		PageName:     "page",
+		PreviousPage: prev,
+		CurrentPage:  p.CurrentPage,
+		NextPage:     next,
+	}
+}
+```
+
+```php Laravel PHP icon="php"
+use League\Fractal\Resource\Collection;
+
+class FractalScrollMetadata implements ProvidesScrollMetadata
+{
+    public function __construct(protected Collection $resource) {}
+    public function getPageName(): string {}
+    public function getPreviousPage(): int|string|null {}
+    public function getNextPage(): int|string|null {}
+    public function getCurrentPage(): int|string|null {}
+}
+```
+
 </CodeGroup>
 
-You may then pass your custom paginated data to `scroll()`:
+You may then pass your custom paginated data to <RustSpecific>`scroll()`</RustSpecific><GoSpecific>`inertia.Scroll()`</GoSpecific><PhpSpecific>`scroll()`</PhpSpecific>:
 
 <CodeGroup>
+
+```rust Laravel Rust icon="rust"
+inertia::render("Users/Index", props! {
+    users => inertia::scroll(custom_page).wrapper("items"),
+})
+```
+
+```go Laravel Go icon="golang"
+return inertia.Render("Users/Index", inertia.Props{
+	"users": inertia.Scroll(customPage).Wrapper("items"),
+})
+```
 
 ```php Laravel PHP icon="php"
 // Using an instance directly
@@ -1134,12 +1245,6 @@ Inertia::scroll(
     fn() => $this->transformData($data),
     metadata: fn($data) => new FractalScrollMetadata($data)
 );
-```
-
-```rust Laravel Rust icon="rust"
-inertia::render("Users/Index", props! {
-    users => inertia::scroll(custom_page).wrapper("items"),
-})
 ```
 
 </CodeGroup>

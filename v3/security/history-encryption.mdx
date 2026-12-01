@@ -2,6 +2,7 @@
 title: History Encryption
 ---
 
+import { GoSpecific } from "/snippets/go-specific.jsx";
 import { PhpSpecific } from "/snippets/php-specific.jsx";
 import { RustSpecific } from "/snippets/rust-specific.jsx";
 
@@ -21,15 +22,9 @@ History encryption is an opt-in feature. There are several methods for enabling 
 
 ### Global Encryption
 
-If you'd like to enable history encryption globally, <PhpSpecific>set the `inertia.history.encrypt` configuration value to `true`</PhpSpecific><RustSpecific>call `config.encrypt_history(true)` in `HandleInertiaRequests::configure`</RustSpecific>.
+If you'd like to enable history encryption globally, <RustSpecific>call `config.encrypt_history(true)` in `HandleInertiaRequests::configure`</RustSpecific><GoSpecific>set `EncryptHistory: true` on `inertia.Middleware` in `bootstrap/app.go`</GoSpecific><PhpSpecific>set the `inertia.history.encrypt` configuration value to `true`</PhpSpecific>.
 
 <CodeGroup>
-
-```php Laravel PHP icon="php" config/inertia.php
-'history' => [
-    'encrypt' => true,
-],
-```
 
 ```rust Laravel Rust icon="rust"
 use laravel::inertia;
@@ -41,39 +36,85 @@ impl inertia::Middleware for HandleInertiaRequests {
 }
 ```
 
+```go Laravel Go icon="golang" bootstrap/app.go
+m.Web.Append(inertia.Middleware{
+	Share:          share,
+	ErrorPage:      "Error",
+	EncryptHistory: true,
+})
+```
+
+```php Laravel PHP icon="php" config/inertia.php
+'history' => [
+    'encrypt' => true,
+],
+```
+
 </CodeGroup>
 
-You are able to opt out of encryption on specific pages by <PhpSpecific>passing `false` to `Inertia::encryptHistory()`</PhpSpecific><RustSpecific>calling `inertia::encrypt_history(false)?` or chaining `.encrypt_history(false)` onto `inertia::render()`</RustSpecific>.
+<RustSpecific>
 
-<CodeGroup>
-
-```php Laravel PHP icon="php"
-Inertia::encryptHistory(false);
-```
+You are able to opt out of encryption on specific pages by calling `inertia::encrypt_history(false)?` or chaining `.encrypt_history(false)` onto `inertia::render()`.
 
 ```rust Laravel Rust icon="rust"
 inertia::render("Dashboard", ()).encrypt_history(false)
 ```
 
-</CodeGroup>
+</RustSpecific>
+
+<GoSpecific>
+
+<Note>
+  Laravel Go does not provide a per-page opt-out when `EncryptHistory: true` is enabled globally. If only specific pages need encryption, leave `EncryptHistory` disabled in `inertia.Middleware` and call `inertia.EncryptHistory(r)` in those handlers instead.
+</Note>
+
+</GoSpecific>
+
+<PhpSpecific>
+
+You are able to opt out of encryption on specific pages by passing `false` to `Inertia::encryptHistory()`.
+
+```php Laravel PHP icon="php"
+Inertia::encryptHistory(false);
+```
+
+</PhpSpecific>
 
 ### Per-request Encryption
 
-To encrypt the history of an individual request, <PhpSpecific>call `Inertia::encryptHistory()` before returning the response</PhpSpecific><RustSpecific>call `inertia::encrypt_history(true)?` or chain `.encrypt_history(true)` onto `inertia::render()`</RustSpecific>.
+To encrypt the history of an individual request, <RustSpecific>call `inertia::encrypt_history(true)?` or chain `.encrypt_history(true)` onto `inertia::render()`</RustSpecific><GoSpecific>call `inertia.EncryptHistory(r)` before rendering the response</GoSpecific><PhpSpecific>call `Inertia::encryptHistory()` before returning the response</PhpSpecific>.
 
 <CodeGroup>
-
-```php Laravel PHP icon="php"
-Inertia::encryptHistory();
-```
 
 ```rust Laravel Rust icon="rust"
 inertia::render("Billing/Invoices", props! { invoices }).encrypt_history(true)
 ```
 
+```go Laravel Go icon="golang"
+inertia.EncryptHistory(r)
+
+return inertia.Render("Billing/Invoices", inertia.Props{"invoices": invoices})
+```
+
+```php Laravel PHP icon="php"
+Inertia::encryptHistory();
+```
+
 </CodeGroup>
 
 ### Encrypt Middleware
+
+<RustSpecific>
+
+In Laravel Rust, you can enable history encryption globally in `HandleInertiaRequests::configure` and opt out on specific pages with `.encrypt_history(false)`, or enable it per-request with `.encrypt_history(true)`.
+
+</RustSpecific>
+
+<GoSpecific>
+
+In Laravel Go, you can enable history encryption globally with `EncryptHistory: true` on `inertia.Middleware`, or enable it per-request by calling `inertia.EncryptHistory(r)` in your handler.
+
+</GoSpecific>
 
 <PhpSpecific>
 
@@ -91,21 +132,11 @@ Route::middleware(['inertia::encrypt'])->get('/', function() {
 
 </PhpSpecific>
 
-<RustSpecific>
-
-In Laravel Rust, you can enable history encryption globally in `HandleInertiaRequests::configure` and opt out on specific pages with `.encrypt_history(false)`, or enable it per-request with `.encrypt_history(true)`.
-
-</RustSpecific>
-
 ## Clearing History
 
-To clear the history state, call <PhpSpecific>`Inertia::clearHistory()`</PhpSpecific><RustSpecific>`inertia::clear_history()?`</RustSpecific> before returning the response.
+To clear the history state, call <RustSpecific>`inertia::clear_history()?`</RustSpecific><GoSpecific>`inertia.ClearHistory(r)`</GoSpecific><PhpSpecific>`Inertia::clearHistory()`</PhpSpecific> before returning the response.
 
 <CodeGroup>
-
-```php Laravel PHP icon="php"
-Inertia::clearHistory();
-```
 
 ```rust Laravel Rust icon="rust"
 use laravel::inertia;
@@ -116,6 +147,25 @@ pub async fn logout() -> laravel::Result<Redirect> {
 
     Ok(Redirect::to("/"))
 }
+```
+
+```go Laravel Go icon="golang"
+package auth
+
+import (
+	"go.laravel.com/inertia"
+	"go.laravel.com/web"
+)
+
+func Logout(r *web.Request) *web.Response {
+	inertia.ClearHistory(r)
+
+	return web.Redirect("/")
+}
+```
+
+```php Laravel PHP icon="php"
+Inertia::clearHistory();
 ```
 
 </CodeGroup>

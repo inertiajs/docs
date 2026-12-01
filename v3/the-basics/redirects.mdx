@@ -8,30 +8,6 @@ For example, if your controller or handler is creating a new user, your "store" 
 
 <CodeGroup>
 
-```php Laravel PHP icon="php"
-class UsersController extends Controller
-{
-    public function index()
-    {
-        return Inertia::render('Users/Index', [
-            'users' => User::all(),
-        ]);
-    }
-
-    public function store(Request $request)
-    {
-        User::create(
-            $request->validate([
-                'name' => ['required', 'max:50'],
-                'email' => ['required', 'max:50', 'email'],
-            ])
-        );
-
-        return to_route('users.index');
-    }
-}
-```
-
 ```rust Laravel Rust icon="rust"
 use laravel::inertia::{self, Page, props};
 use laravel::model::create;
@@ -58,6 +34,79 @@ pub async fn store(Valid(input): Valid<NewUser>) -> laravel::Result<Redirect> {
     create!(User { ..input }).await?;
 
     Ok(redirect!(index))
+}
+```
+
+```go Laravel Go icon="golang"
+package users
+
+import (
+    "go.laravel.com/inertia"
+    "go.laravel.com/model"
+    "go.laravel.com/validation"
+    "go.laravel.com/validation/rule"
+    "go.laravel.com/web"
+
+    "app/models"
+)
+
+type StoreUser struct {
+    Name  string `json:"name"`
+    Email string `json:"email"`
+}
+
+func (f *StoreUser) Rules() validation.Rules {
+    return validation.For(f,
+        rule.Field(&f.Name, rule.Required, rule.Max(50)),
+        rule.Field(&f.Email, rule.Required, rule.Max(50), rule.Email),
+    )
+}
+
+func Index(r *web.Request) *web.Response {
+    users, err := model.Query[models.User]().Get(r)
+    if err != nil {
+        return web.Fail(err)
+    }
+
+    return inertia.Render("Users/Index", inertia.Props{"users": users})
+}
+
+func Store(r *web.Request) *web.Response {
+    form, err := r.Validate[StoreUser]()
+    if err != nil {
+        return web.Fail(err)
+    }
+
+    user := models.User{Name: form.Name, Email: form.Email}
+    if err := model.Create(r, &user); err != nil {
+        return web.Fail(err)
+    }
+
+    return web.RedirectRoute("users.index")
+}
+```
+
+```php Laravel PHP icon="php"
+class UsersController extends Controller
+{
+    public function index()
+    {
+        return Inertia::render('Users/Index', [
+            'users' => User::all(),
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        User::create(
+            $request->validate([
+                'name' => ['required', 'max:50'],
+                'email' => ['required', 'max:50', 'email'],
+            ])
+        );
+
+        return to_route('users.index');
+    }
 }
 ```
 
@@ -99,10 +148,6 @@ You may preserve the fragment on the redirect response. The client will carry ov
 
 <CodeGroup>
 
-```php Laravel PHP icon="php"
-return redirect('/article/new-slug')->preserveFragment();
-```
-
 ```rust Laravel Rust icon="rust"
 use laravel::inertia;
 use laravel::prelude::*;
@@ -114,17 +159,32 @@ pub async fn show() -> laravel::Result<Redirect> {
 }
 ```
 
+```go Laravel Go icon="golang"
+package articles
+
+import (
+    "go.laravel.com/inertia"
+    "go.laravel.com/web"
+)
+
+func Show(r *web.Request) *web.Response {
+    inertia.PreserveFragment(r)
+
+    return web.Redirect("/article/new-slug")
+}
+```
+
+```php Laravel PHP icon="php"
+return redirect('/article/new-slug')->preserveFragment();
+```
+
 </CodeGroup>
 
 ## External Redirects
 
-Sometimes it's necessary to redirect to an external website, or even another non-Inertia endpoint in your app while handling an Inertia request. This can be accomplished using a server-side initiated `window.location` visit via <PhpSpecific>`Inertia::location()`</PhpSpecific><RustSpecific>`inertia::location()`</RustSpecific>.
+Sometimes it's necessary to redirect to an external website, or even another non-Inertia endpoint in your app while handling an Inertia request. This can be accomplished using a server-side initiated `window.location` visit via <RustSpecific>`inertia::location()`</RustSpecific><GoSpecific>`inertia.Location()`</GoSpecific><PhpSpecific>`Inertia::location()`</PhpSpecific>.
 
 <CodeGroup>
-
-```php Laravel PHP icon="php"
-return Inertia::location($url);
-```
 
 ```rust Laravel Rust icon="rust"
 use laravel::inertia::{self, HttpResponse};
@@ -132,6 +192,23 @@ use laravel::inertia::{self, HttpResponse};
 pub async fn redirect_external() -> laravel::Result<HttpResponse> {
     inertia::location("https://example.com")
 }
+```
+
+```go Laravel Go icon="golang"
+package billing
+
+import (
+    "go.laravel.com/inertia"
+    "go.laravel.com/web"
+)
+
+func RedirectExternal(r *web.Request) *web.Response {
+    return inertia.Location("https://example.com")
+}
+```
+
+```php Laravel PHP icon="php"
+return Inertia::location($url);
 ```
 
 </CodeGroup>

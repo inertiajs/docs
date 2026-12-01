@@ -8,13 +8,9 @@ When using Inertia, all of your application's routes are defined server-side. Th
 
 ## Shorthand Routes
 
-If you have a [page](/v3/the-basics/pages) that doesn't need a corresponding controller method or handler, like an "FAQ" or "about" page, you can route directly to a component via <PhpSpecific>`Route::inertia()`</PhpSpecific><RustSpecific>`route.inertia()`</RustSpecific>.
+If you have a [page](/v3/the-basics/pages) that doesn't need a corresponding controller method or handler, like an "FAQ" or "about" page, you can route directly to a component via <RustSpecific>`route.inertia()`</RustSpecific><GoSpecific>`route.Inertia()`</GoSpecific><PhpSpecific>`Route::inertia()`</PhpSpecific>.
 
 <CodeGroup>
-
-```php Laravel PHP icon="php"
-Route::inertia('/about', 'About');
-```
 
 ```rust Laravel Rust icon="rust"
 use laravel::prelude::*;
@@ -22,6 +18,23 @@ use laravel::prelude::*;
 pub fn routes(route: &mut Router) {
     route.inertia("/about", "About");
 }
+```
+
+```go Laravel Go icon="golang"
+package routes
+
+import (
+    "go.laravel.com/config"
+    "go.laravel.com/routing"
+)
+
+func Web(route *routing.Router, cfg *config.Config) {
+    route.Inertia("/about", "About")
+}
+```
+
+```php Laravel PHP icon="php"
+Route::inertia('/about', 'About');
 ```
 
 </CodeGroup>
@@ -33,24 +46,6 @@ Some server-side frameworks allow you to generate URLs from named routes or hand
 The first option is to generate URLs server-side and include them as props. Notice in this example how we're passing the `edit_url` and `create_url` to the `Users/Index` component.
 
 <CodeGroup>
-
-```php Laravel PHP icon="php"
-class UsersController extends Controller
-{
-    public function index()
-    {
-        return Inertia::render('Users/Index', [
-            'users' => User::all()->map(fn ($user) => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
-                'edit_url' => route('users.edit', $user),
-            ]),
-            'create_url' => route('users.create'),
-        ]);
-    }
-}
-```
 
 ```rust Laravel Rust icon="rust"
 use laravel::inertia::{self, Page, props};
@@ -77,6 +72,69 @@ pub async fn index() -> laravel::Result<Page> {
         users,
         create_url => route!(create)?,
     }))
+}
+```
+
+```go Laravel Go icon="golang"
+package users
+
+import (
+    "go.laravel.com/inertia"
+    "go.laravel.com/model"
+    "go.laravel.com/urls"
+    "go.laravel.com/web"
+
+    "app/models"
+)
+
+func Index(r *web.Request) *web.Response {
+    records, err := model.Query[models.User]().Get(r)
+    if err != nil {
+        return web.Fail(err)
+    }
+
+    users := make([]map[string]any, len(records))
+    for i, user := range records {
+        editURL, err := urls.Route(r, "users.edit", "user", &user)
+        if err != nil {
+            return web.Fail(err)
+        }
+
+        users[i] = map[string]any{
+            "id":       user.ID,
+            "name":     user.Name,
+            "email":    user.Email,
+            "edit_url": editURL,
+        }
+    }
+
+    createURL, err := urls.Route(r, "users.create")
+    if err != nil {
+        return web.Fail(err)
+    }
+
+    return inertia.Render("Users/Index", inertia.Props{
+        "users":      users,
+        "create_url": createURL,
+    })
+}
+```
+
+```php Laravel PHP icon="php"
+class UsersController extends Controller
+{
+    public function index()
+    {
+        return Inertia::render('Users/Index', [
+            'users' => User::all()->map(fn ($user) => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'edit_url' => route('users.edit', $user),
+            ]),
+            'create_url' => route('users.create'),
+        ]);
+    }
 }
 ```
 
@@ -113,18 +171,6 @@ If you need to customize how the URL is resolved, you may provide a custom URL r
 
 <CodeGroup>
 
-```php Laravel PHP icon="php"
-class HandleInertiaRequests extends Middleware
-{
-    public function urlResolver()
-    {
-        return function (Request $request) {
-            // Return the URL for the request...
-        };
-    }
-}
-```
-
 ```rust Laravel Rust icon="rust"
 use laravel::inertia;
 
@@ -134,6 +180,18 @@ impl inertia::Middleware for HandleInertiaRequests {
             // Return the URL for the request...
             request.url().to_owned()
         })
+    }
+}
+```
+
+```php Laravel PHP icon="php"
+class HandleInertiaRequests extends Middleware
+{
+    public function urlResolver()
+    {
+        return function (Request $request) {
+            // Return the URL for the request...
+        };
     }
 }
 ```

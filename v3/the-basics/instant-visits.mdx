@@ -50,7 +50,7 @@ router.visit("/dashboard", {
 
 ## Shared Props
 
-The Laravel adapter includes a `sharedProps` metadata key in the page response, listing the top-level prop keys registered via <PhpSpecific>`Inertia::share()`</PhpSpecific><RustSpecific>`HandleInertiaRequests::share()`</RustSpecific>.
+The Laravel adapter includes a `sharedProps` metadata key in the page response, listing the top-level prop keys registered via <RustSpecific>`HandleInertiaRequests::share()`</RustSpecific><GoSpecific>`inertia.Middleware.Share`</GoSpecific><PhpSpecific>`Inertia::share()`</PhpSpecific>.
 
 ```json
 {
@@ -218,12 +218,6 @@ You may disable the `sharedProps` metadata key in your Inertia configuration. Th
 
 <CodeGroup>
 
-```php Laravel PHP icon="php" config/inertia.php
-return [
-    'expose_shared_prop_keys' => false,
-];
-```
-
 ```rust Laravel Rust icon="rust"
 use laravel::inertia;
 
@@ -232,6 +226,12 @@ impl inertia::Middleware for HandleInertiaRequests {
         config.expose_shared_prop_keys(false)
     }
 }
+```
+
+```php Laravel PHP icon="php" config/inertia.php
+return [
+    'expose_shared_prop_keys' => false,
+];
 ```
 
 </CodeGroup>

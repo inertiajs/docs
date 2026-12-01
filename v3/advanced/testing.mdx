@@ -2,6 +2,7 @@
 title: Testing
 ---
 
+import { GoSpecific } from "/snippets/go-specific.jsx"
 import { PhpSpecific } from "/snippets/php-specific.jsx"
 import { RustSpecific } from "/snippets/rust-specific.jsx"
 
@@ -22,40 +23,6 @@ In addition to testing your JavaScript page components, you will likely want to 
 However, to make this process even easier, Inertia's Laravel adapters provide additional HTTP testing tools. Let's take a look at an example.
 
 <CodeGroup>
-
-```php Laravel PHP icon="php"
-use Inertia\Testing\AssertableInertia as Assert;
-
-class PodcastsControllerTest extends TestCase
-{
-    public function test_can_view_podcast()
-    {
-        $this->get('/podcasts/41')
-            ->assertInertia(fn (Assert $page) => $page
-                ->component('Podcasts/Show')
-                ->has('podcast', fn (Assert $page) => $page
-                    ->where('id', $podcast->id)
-                    ->where('subject', 'The Laravel Podcast')
-                    ->where('description', 'The Laravel Podcast brings you Laravel and PHP development news and discussion.')
-                    ->has('seasons', 4)
-                    ->has('seasons.4.episodes', 21)
-                    ->has('host', fn (Assert $page) => $page
-                        ->where('id', 1)
-                        ->where('name', 'Matt Stauffer')
-                    )
-                    ->has('subscribers', 7, fn (Assert $page) => $page
-                        ->where('id', 2)
-                        ->where('name', 'Claudio Dekker')
-                        ->where('platform', 'Apple Podcasts')
-                        ->etc()
-                        ->missing('email')
-                        ->missing('password')
-                    )
-                )
-            );
-    }
-}
-```
 
 ```rust Laravel Rust icon="rust"
 use laravel::testing::prelude::*;
@@ -91,6 +58,80 @@ async fn can_view_podcast(app: Application) {
 }
 ```
 
+```go Laravel Go icon="golang"
+package feature_test
+
+import (
+    "testing"
+
+    "go.laravel.com/webtest"
+
+    "app/tests"
+)
+
+func TestCanViewPodcast(t *testing.T) {
+    client := tests.New(t)
+
+    client.Get("/podcasts/41").
+        AssertInertia("Podcasts/Show").
+        AssertInertiaMatches(func(page *webtest.JSON) {
+            page.Scope("podcast", func(page *webtest.JSON) {
+                page.Equals("id", podcast.ID).
+                    Equals("subject", "The Laravel Podcast").
+                    Equals("description", "The Laravel Podcast brings you Laravel and PHP development news and discussion.").
+                    Count("seasons", 4).
+                    Count("seasons.4.episodes", 21).
+                    Scope("host", func(page *webtest.JSON) {
+                        page.Equals("id", 1).Equals("name", "Matt Stauffer")
+                    }).
+                    Count("subscribers", 7).
+                    First("subscribers", func(page *webtest.JSON) {
+                        page.Equals("id", 2).
+                            Equals("name", "Claudio Dekker").
+                            Equals("platform", "Apple Podcasts").
+                            Missing("email").
+                            Missing("password").
+                            Etc()
+                    })
+            })
+        })
+}
+```
+
+```php Laravel PHP icon="php"
+use Inertia\Testing\AssertableInertia as Assert;
+
+class PodcastsControllerTest extends TestCase
+{
+    public function test_can_view_podcast()
+    {
+        $this->get('/podcasts/41')
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Podcasts/Show')
+                ->has('podcast', fn (Assert $page) => $page
+                    ->where('id', $podcast->id)
+                    ->where('subject', 'The Laravel Podcast')
+                    ->where('description', 'The Laravel Podcast brings you Laravel and PHP development news and discussion.')
+                    ->has('seasons', 4)
+                    ->has('seasons.4.episodes', 21)
+                    ->has('host', fn (Assert $page) => $page
+                        ->where('id', 1)
+                        ->where('name', 'Matt Stauffer')
+                    )
+                    ->has('subscribers', 7, fn (Assert $page) => $page
+                        ->where('id', 2)
+                        ->where('name', 'Claudio Dekker')
+                        ->where('platform', 'Apple Podcasts')
+                        ->etc()
+                        ->missing('email')
+                        ->missing('password')
+                    )
+                )
+            );
+    }
+}
+```
+
 </CodeGroup>
 
 As you can see in the example above, you may use these assertion methods to assert against the content of the data provided to the Inertia response. In addition, you may assert that array data has a given length as well as scope your assertions.
@@ -98,19 +139,6 @@ As you can see in the example above, you may use these assertion methods to asse
 You may also retrieve the props returned in the response directly. Nested properties are supported using "dot" notation.
 
 <CodeGroup>
-
-```php Laravel PHP icon="php"
-$response = $this->get('/podcasts/41');
-
-// Returns all props...
-$response->inertiaProps();
-
-// Returns a specific prop...
-$response->inertiaProps('podcast');
-
-// Returns a nested prop using "dot" notation...
-$response->inertiaProps('podcast.id');
-```
 
 ```rust Laravel Rust icon="rust"
 let page = app.get("/podcasts/41").await.assert_inertia();
@@ -125,11 +153,52 @@ let podcast = page.prop("podcast");
 let podcast_id = page.prop("podcast.id");
 ```
 
+```go Laravel Go icon="golang"
+res := client.Get("/podcasts/41")
+
+// Returns a specific prop...
+podcast := res.Prop[models.Podcast]("podcast")
+
+// Returns a nested prop using "dot" notation...
+podcastID := res.Prop[int64]("podcast.id")
+```
+
+```php Laravel PHP icon="php"
+$response = $this->get('/podcasts/41');
+
+// Returns all props...
+$response->inertiaProps();
+
+// Returns a specific prop...
+$response->inertiaProps('podcast');
+
+// Returns a nested prop using "dot" notation...
+$response->inertiaProps('podcast.id');
+```
+
 </CodeGroup>
 
-Let's dig into <PhpSpecific>`assertInertia`</PhpSpecific><RustSpecific>`assert_inertia`</RustSpecific> and the available assertions in detail. First, to assert that the Inertia response has a property, you may use the `has` method.
+Let's dig into <RustSpecific>`assert_inertia`</RustSpecific><GoSpecific>`AssertInertia` and `AssertInertiaMatches`</GoSpecific><PhpSpecific>`assertInertia`</PhpSpecific> and the available assertions in detail. First, to assert that the Inertia response has a property, you may use the <RustSpecific>`has`</RustSpecific><GoSpecific>`Has`</GoSpecific><PhpSpecific>`has`</PhpSpecific> method.
 
 <CodeGroup>
+
+```rust Laravel Rust icon="rust"
+response
+    .assert_inertia()
+    // Checking a root-level property...
+    .has("podcasts")
+    // Checking nested properties using "dot" notation...
+    .has("podcast.subscribers");
+```
+
+```go Laravel Go icon="golang"
+res.AssertInertiaMatches(func(page *webtest.JSON) {
+    // Checking a root-level property...
+    page.Has("podcasts").
+        // Checking nested properties using "dot" notation...
+        Has("podcast.subscribers")
+})
+```
 
 ```php Laravel PHP icon="php"
 $response->assertInertia(fn (Assert $page) => $page
@@ -141,20 +210,29 @@ $response->assertInertia(fn (Assert $page) => $page
 );
 ```
 
+</CodeGroup>
+
+To assert that an Inertia property has a specified number of items, <RustSpecific>use `has_count`</RustSpecific><GoSpecific>use `Count`</GoSpecific><PhpSpecific>provide the expected size as the second argument to `has`</PhpSpecific>.
+
+<CodeGroup>
+
 ```rust Laravel Rust icon="rust"
 response
     .assert_inertia()
-    // Checking a root-level property...
-    .has("podcasts")
+    // Checking if a root-level property has 7 items...
+    .has_count("podcasts", 7)
     // Checking nested properties using "dot" notation...
-    .has("podcast.subscribers");
+    .has_count("podcast.subscribers", 7);
 ```
 
-</CodeGroup>
-
-To assert that an Inertia property has a specified number of items, <PhpSpecific>provide the expected size as the second argument to `has`</PhpSpecific><RustSpecific>use `has_count`</RustSpecific>.
-
-<CodeGroup>
+```go Laravel Go icon="golang"
+res.AssertInertiaMatches(func(page *webtest.JSON) {
+    // Checking if a root-level property has 7 items...
+    page.Count("podcasts", 7).
+        // Checking nested properties using "dot" notation...
+        Count("podcast.subscribers", 7)
+})
+```
 
 ```php Laravel PHP icon="php"
 $response->assertInertia(fn (Assert $page) => $page
@@ -166,20 +244,44 @@ $response->assertInertia(fn (Assert $page) => $page
 );
 ```
 
-```rust Laravel Rust icon="rust"
-response
-    .assert_inertia()
-    // Checking if a root-level property has 7 items...
-    .has_count("podcasts", 7)
-    // Checking nested properties using "dot" notation...
-    .has_count("podcast.subscribers", 7);
-```
-
 </CodeGroup>
 
-You may also scope properties (<PhpSpecific>`has` with a closure</PhpSpecific><RustSpecific>using `scope`</RustSpecific>) in order to lessen repetition when asserting against nested properties.
+You may also scope properties (<RustSpecific>using `scope`</RustSpecific><GoSpecific>using `Scope`</GoSpecific><PhpSpecific>`has` with a closure</PhpSpecific>) in order to lessen repetition when asserting against nested properties.
 
 <CodeGroup>
+
+```rust Laravel Rust icon="rust"
+response.assert_inertia().scope("message", |page| {
+    // We can now continue chaining methods...
+    page.has("subject")
+        .has_count("comments", 5)
+        // And can even create a deeper scope using "dot" notation...
+        .scope("comments.0", |page| {
+            page.has("body")
+                .has_count("files", 1)
+                .scope("files.0", |page| page.has("url"))
+        })
+});
+```
+
+```go Laravel Go icon="golang"
+res.AssertInertiaMatches(func(page *webtest.JSON) {
+    // Creating a single-level property scope...
+    page.Scope("message", func(page *webtest.JSON) {
+        // We can now continue chaining methods...
+        page.Has("subject").
+            Count("comments", 5).
+            // And can even create a deeper scope using "dot" notation...
+            Scope("comments.0", func(page *webtest.JSON) {
+                page.Has("body").
+                    Count("files", 1).
+                    Scope("files.0", func(page *webtest.JSON) {
+                        page.Has("url")
+                    })
+            })
+    })
+})
+```
 
 ```php Laravel PHP icon="php"
 $response->assertInertia(fn (Assert $page) => $page
@@ -201,35 +303,11 @@ $response->assertInertia(fn (Assert $page) => $page
 );
 ```
 
-```rust Laravel Rust icon="rust"
-response.assert_inertia().scope("message", |page| {
-    // We can now continue chaining methods...
-    page.has("subject")
-        .has_count("comments", 5)
-        // And can even create a deeper scope using "dot" notation...
-        .scope("comments.0", |page| {
-            page.has("body")
-                .has_count("files", 1)
-                .scope("files.0", |page| page.has("url"))
-        })
-});
-```
-
 </CodeGroup>
 
 When scoping into Inertia properties that are arrays or collections, you may also assert that a specified number of items are present in addition to scoping into the first item.
 
 <CodeGroup>
-
-```php Laravel PHP icon="php"
-$response->assertInertia(fn (Assert $page) => $page
-    // Assert that there are 5 comments and automatically scope into the first comment...
-    ->has('comments', 5, fn (Assert $page) => $page
-        ->has('body')
-        // ...
-    )
-);
-```
 
 ```rust Laravel Rust icon="rust"
 response
@@ -243,11 +321,53 @@ response
     });
 ```
 
+```go Laravel Go icon="golang"
+res.AssertInertiaMatches(func(page *webtest.JSON) {
+    // Assert that there are 5 comments and scope into the first comment...
+    page.Count("comments", 5).
+        First("comments", func(page *webtest.JSON) {
+            page.Has("body").
+                // ...
+                Etc()
+        })
+})
+```
+
+```php Laravel PHP icon="php"
+$response->assertInertia(fn (Assert $page) => $page
+    // Assert that there are 5 comments and automatically scope into the first comment...
+    ->has('comments', 5, fn (Assert $page) => $page
+        ->has('body')
+        // ...
+    )
+);
+```
+
 </CodeGroup>
 
-To assert that an Inertia property has an expected value, use <PhpSpecific>`where`</PhpSpecific><RustSpecific>`equals`</RustSpecific>.
+To assert that an Inertia property has an expected value, use <RustSpecific>`equals`</RustSpecific><GoSpecific>`Equals` (or `AssertProp` directly on the response)</GoSpecific><PhpSpecific>`where`</PhpSpecific>.
 
 <CodeGroup>
+
+```rust Laravel Rust icon="rust"
+response.assert_inertia().scope("message", |page| {
+    // Assert that the subject prop matches the given message...
+    page.equals("subject", "This is an example message")
+        // Or, assert against deeply nested values...
+        .equals("comments.0.files.0.name", "example-attachment.pdf")
+});
+```
+
+```go Laravel Go icon="golang"
+res.AssertInertiaMatches(func(page *webtest.JSON) {
+    page.Scope("message", func(page *webtest.JSON) {
+        // Assert that the subject prop matches the given message...
+        page.Equals("subject", "This is an example message").
+            // Or, assert against deeply nested values...
+            Equals("comments.0.files.0.name", "example-attachment.pdf")
+    })
+})
+```
 
 ```php Laravel PHP icon="php"
 $response->assertInertia(fn (Assert $page) => $page
@@ -261,20 +381,27 @@ $response->assertInertia(fn (Assert $page) => $page
 );
 ```
 
+</CodeGroup>
+
+Inertia's testing methods will automatically fail when you haven't interacted with all of the props in a scope. While this is generally useful, you might run into situations where you're working with unreliable data (such as from an external feed), or with data that you really don't want to interact with in order to keep your test simple. For these situations, the <RustSpecific>`etc`</RustSpecific><GoSpecific>`Etc`</GoSpecific><PhpSpecific>`etc`</PhpSpecific> method exists.
+
+<CodeGroup>
+
 ```rust Laravel Rust icon="rust"
 response.assert_inertia().scope("message", |page| {
-    // Assert that the subject prop matches the given message...
-    page.equals("subject", "This is an example message")
-        // Or, assert against deeply nested values...
-        .equals("comments.0.files.0.name", "example-attachment.pdf")
+    page.has("subject").has("comments").etc()
 });
 ```
 
-</CodeGroup>
-
-Inertia's testing methods will automatically fail when you haven't interacted with all of the props in a scope. While this is generally useful, you might run into situations where you're working with unreliable data (such as from an external feed), or with data that you really don't want to interact with in order to keep your test simple. For these situations, the `etc` method exists.
-
-<CodeGroup>
+```go Laravel Go icon="golang"
+res.AssertInertiaMatches(func(page *webtest.JSON) {
+    page.Scope("message", func(page *webtest.JSON) {
+        page.Has("subject").
+            Has("comments").
+            Etc()
+    })
+})
+```
 
 ```php Laravel PHP icon="php"
 $response->assertInertia(fn (Assert $page) => $page
@@ -286,17 +413,27 @@ $response->assertInertia(fn (Assert $page) => $page
 );
 ```
 
+</CodeGroup>
+
+The <RustSpecific>`missing`</RustSpecific><GoSpecific>`Missing` (or `AssertPropMissing` directly on the response)</GoSpecific><PhpSpecific>`missing`</PhpSpecific> method is the exact opposite of the <RustSpecific>`has`</RustSpecific><GoSpecific>`Has`</GoSpecific><PhpSpecific>`has`</PhpSpecific> method, ensuring that the property does not exist. This method makes a great companion to the <RustSpecific>`etc`</RustSpecific><GoSpecific>`Etc`</GoSpecific><PhpSpecific>`etc`</PhpSpecific> method.
+
+<CodeGroup>
+
 ```rust Laravel Rust icon="rust"
 response.assert_inertia().scope("message", |page| {
-    page.has("subject").has("comments").etc()
+    page.has("subject").missing("published_at").etc()
 });
 ```
 
-</CodeGroup>
-
-The `missing` method is the exact opposite of the `has` method, ensuring that the property does not exist. This method makes a great companion to the `etc` method.
-
-<CodeGroup>
+```go Laravel Go icon="golang"
+res.AssertInertiaMatches(func(page *webtest.JSON) {
+    page.Scope("message", func(page *webtest.JSON) {
+        page.Has("subject").
+            Missing("published_at").
+            Etc()
+    })
+})
+```
 
 ```php Laravel PHP icon="php"
 $response->assertInertia(fn (Assert $page) => $page
@@ -308,30 +445,13 @@ $response->assertInertia(fn (Assert $page) => $page
 );
 ```
 
-```rust Laravel Rust icon="rust"
-response.assert_inertia().scope("message", |page| {
-    page.has("subject").missing("published_at").etc()
-});
-```
-
 </CodeGroup>
 
 ### Testing Partial Reloads
 
-You may use <PhpSpecific>`reloadOnly` and `reloadExcept`</PhpSpecific><RustSpecific>`reload_only` and `reload_except`</RustSpecific> to test how your application responds to [partial reloads](/v3/data-props/partial-reloads). These methods perform a follow-up request and allow you to make assertions against the response.
+You may use <RustSpecific>`reload_only` and `reload_except`</RustSpecific><GoSpecific>`ReloadOnly` and `ReloadExcept`</GoSpecific><PhpSpecific>`reloadOnly` and `reloadExcept`</PhpSpecific> to test how your application responds to [partial reloads](/v3/data-props/partial-reloads). These methods perform a follow-up request and allow you to make assertions against the response.
 
 <CodeGroup>
-
-```php Laravel PHP icon="php"
-$response->assertInertia(fn (Assert $page) => $page
-    ->has('orders')
-    ->missing('statuses')
-    ->reloadOnly('statuses', fn (Assert $reload) => $reload
-        ->missing('orders')
-        ->has('statuses', 5)
-    )
-);
-```
 
 ```rust Laravel Rust icon="rust"
 let page = response.assert_inertia();
@@ -344,6 +464,30 @@ page.reload_only(&["statuses"])
     .has_count("statuses", 5);
 ```
 
+```go Laravel Go icon="golang"
+res.AssertPropMissing("statuses").
+    AssertInertiaMatches(func(page *webtest.JSON) {
+        page.Has("orders")
+    })
+
+res.ReloadOnly("statuses").
+    AssertPropMissing("orders").
+    AssertInertiaMatches(func(page *webtest.JSON) {
+        page.Count("statuses", 5)
+    })
+```
+
+```php Laravel PHP icon="php"
+$response->assertInertia(fn (Assert $page) => $page
+    ->has('orders')
+    ->missing('statuses')
+    ->reloadOnly('statuses', fn (Assert $reload) => $reload
+        ->missing('orders')
+        ->has('statuses', 5)
+    )
+);
+```
+
 </CodeGroup>
 
 <PhpSpecific>
@@ -354,21 +498,9 @@ Instead of passing a single prop as a string, you may also pass an array of prop
 
 ### Testing Deferred Props
 
-You may use <PhpSpecific>`loadDeferredProps`</PhpSpecific><RustSpecific>`load_deferred_props`</RustSpecific> to test how your application responds to [deferred props](/v3/data-props/deferred-props). These methods perform a follow-up request to load the deferred props and allow you to make assertions against the response.
+You may use <RustSpecific>`load_deferred_props`</RustSpecific><GoSpecific>`LoadDeferredProps`</GoSpecific><PhpSpecific>`loadDeferredProps`</PhpSpecific> to test how your application responds to [deferred props](/v3/data-props/deferred-props). These methods perform a follow-up request to load the deferred props and allow you to make assertions against the response.
 
 <CodeGroup>
-
-```php Laravel PHP icon="php"
-$response->assertInertia(fn (Assert $page) => $page
-    ->has('users')
-    ->has('roles')
-    ->missing('permissions') // Deferred prop not in initial response
-    ->loadDeferredProps(fn (Assert $reload) => $reload
-        ->has('permissions')
-        ->where('permissions.0.name', 'edit users')
-    )
-);
-```
 
 ```rust Laravel Rust icon="rust"
 let page = response.assert_inertia();
@@ -383,11 +515,58 @@ page.load_deferred_props()
     .equals("permissions.0.name", "edit users");
 ```
 
+```go Laravel Go icon="golang"
+res.AssertDeferred("permissions").
+    AssertPropMissing("permissions"). // Deferred prop not in initial response
+    AssertInertiaMatches(func(page *webtest.JSON) {
+        page.Has("users").Has("roles")
+    })
+
+res.LoadDeferredProps().
+    AssertProp("permissions.0.name", "edit users")
+```
+
+```php Laravel PHP icon="php"
+$response->assertInertia(fn (Assert $page) => $page
+    ->has('users')
+    ->has('roles')
+    ->missing('permissions') // Deferred prop not in initial response
+    ->loadDeferredProps(fn (Assert $reload) => $reload
+        ->has('permissions')
+        ->where('permissions.0.name', 'edit users')
+    )
+);
+```
+
 </CodeGroup>
 
-You may also load specific deferred prop groups by <PhpSpecific>passing the group name to `loadDeferredProps`</PhpSpecific><RustSpecific>calling `load_deferred_groups`</RustSpecific>.
+You may also load specific deferred prop groups by <RustSpecific>calling `load_deferred_groups`</RustSpecific><GoSpecific>calling `LoadDeferredGroups`</GoSpecific><PhpSpecific>passing the group name to `loadDeferredProps`</PhpSpecific>.
 
 <CodeGroup>
+
+```rust Laravel Rust icon="rust"
+let page = response.assert_inertia();
+
+page.has("users").missing("teams").missing("projects");
+
+page.load_deferred_groups(&["attributes"])
+    .await
+    .has_count("teams", 5)
+    .has("projects")
+    .missing("permissions"); // Different group
+```
+
+```go Laravel Go icon="golang"
+res.AssertDeferredIn("attributes", "teams", "projects").
+    AssertPropMissing("teams").
+    AssertPropMissing("projects")
+
+res.LoadDeferredGroups("attributes").
+    AssertPropMissing("permissions"). // Different group
+    AssertInertiaMatches(func(page *webtest.JSON) {
+        page.Count("teams", 5).Has("projects")
+    })
+```
 
 ```php Laravel PHP icon="php"
 $response->assertInertia(fn (Assert $page) => $page
@@ -402,33 +581,11 @@ $response->assertInertia(fn (Assert $page) => $page
 );
 ```
 
-```rust Laravel Rust icon="rust"
-let page = response.assert_inertia();
-
-page.has("users").missing("teams").missing("projects");
-
-page.load_deferred_groups(&["attributes"])
-    .await
-    .has_count("teams", 5)
-    .has("projects")
-    .missing("permissions"); // Different group
-```
-
 </CodeGroup>
 
 You may also load multiple deferred prop groups at once.
 
 <CodeGroup>
-
-```php Laravel PHP icon="php"
-$response->assertInertia(fn (Assert $page) => $page
-    ->loadDeferredProps(['default', 'attributes'], fn (Assert $reload) => $reload
-        ->has('permissions')
-        ->has('teams')
-        ->has('projects')
-    )
-);
-```
 
 ```rust Laravel Rust icon="rust"
 response
@@ -440,13 +597,55 @@ response
     .has("projects");
 ```
 
+```go Laravel Go icon="golang"
+res.LoadDeferredGroups("default", "attributes").
+    AssertInertiaMatches(func(page *webtest.JSON) {
+        page.Has("permissions").
+            Has("teams").
+            Has("projects")
+    })
+```
+
+```php Laravel PHP icon="php"
+$response->assertInertia(fn (Assert $page) => $page
+    ->loadDeferredProps(['default', 'attributes'], fn (Assert $reload) => $reload
+        ->has('permissions')
+        ->has('teams')
+        ->has('projects')
+    )
+);
+```
+
 </CodeGroup>
 
 ### Testing Flash Data
 
-You may assert against [flash data](/v3/data-props/flash-data) in your Inertia responses using <PhpSpecific>`hasFlash` and `missingFlash`</PhpSpecific><RustSpecific>`has_flash`, `flash`, and `missing_flash`</RustSpecific>.
+You may assert against [flash data](/v3/data-props/flash-data) in your Inertia responses using <RustSpecific>`has_flash`, `flash`, and `missing_flash`</RustSpecific><GoSpecific>`AssertFlash` and `AssertFlashMissing`</GoSpecific><PhpSpecific>`hasFlash` and `missingFlash`</PhpSpecific>.
 
 <CodeGroup>
+
+```rust Laravel Rust icon="rust"
+response
+    .assert_inertia()
+    // Assert flash data exists...
+    .has_flash("message")
+    // Assert flash data has a specific value...
+    .flash("message", "Item saved!")
+    // Nested values are supported using "dot" notation...
+    .flash("notification.type", "success")
+    // Assert flash data does not exist...
+    .missing_flash("error");
+```
+
+```go Laravel Go icon="golang"
+res.
+    // Assert flash data has a specific value...
+    AssertFlash("message", "Item saved!").
+    // Nested values are supported using "dot" notation...
+    AssertFlash("notification.type", "success").
+    // Assert flash data does not exist...
+    AssertFlashMissing("error")
+```
 
 ```php Laravel PHP icon="php"
 $response->assertInertia(fn (Assert $page) => $page
@@ -464,36 +663,13 @@ $response->assertInertia(fn (Assert $page) => $page
 );
 ```
 
-```rust Laravel Rust icon="rust"
-response
-    .assert_inertia()
-    // Assert flash data exists...
-    .has_flash("message")
-    // Assert flash data has a specific value...
-    .flash("message", "Item saved!")
-    // Nested values are supported using "dot" notation...
-    .flash("notification.type", "success")
-    // Assert flash data does not exist...
-    .missing_flash("error");
-```
-
 </CodeGroup>
 
 #### Redirect Responses
 
-The page assertions above only work on rendered Inertia page responses. For redirect responses, <PhpSpecific>you may use `assertInertiaFlash` and `assertInertiaFlashMissing` directly on the test response to assert against the session's flash data</PhpSpecific><RustSpecific>follow the redirect with `follow_redirects()` and assert on the resulting Inertia page</RustSpecific>.
+The page assertions above only work on rendered Inertia page responses. For redirect responses, <RustSpecific>follow the redirect with `follow_redirects()` and assert on the resulting Inertia page</RustSpecific><GoSpecific>the test client follows redirects automatically, so you may chain `AssertRedirect` and flash assertions directly on the response</GoSpecific><PhpSpecific>you may use `assertInertiaFlash` and `assertInertiaFlashMissing` directly on the test response to assert against the session's flash data</PhpSpecific>.
 
 <CodeGroup>
-
-```php Laravel PHP icon="php"
-$response = $this->post('/users');
-
-$response->assertRedirect('/dashboard')
-    ->assertInertiaFlash('message')
-    ->assertInertiaFlash('message', 'User created!')
-    ->assertInertiaFlash('notification.type', 'success')
-    ->assertInertiaFlashMissing('error');
-```
 
 ```rust Laravel Rust icon="rust"
 app.post("/users")
@@ -506,17 +682,31 @@ app.post("/users")
     .missing_flash("error");
 ```
 
+```go Laravel Go icon="golang"
+client.Post("/users", nil).
+    AssertRedirect("/dashboard").
+    AssertFlash("message", "User created!").
+    AssertFlash("notification.type", "success").
+    AssertFlashMissing("error")
+```
+
+```php Laravel PHP icon="php"
+$response = $this->post('/users');
+
+$response->assertRedirect('/dashboard')
+    ->assertInertiaFlash('message')
+    ->assertInertiaFlash('message', 'User created!')
+    ->assertInertiaFlash('notification.type', 'success')
+    ->assertInertiaFlashMissing('error');
+```
+
 </CodeGroup>
 
 ## Disabling SSR During Tests
 
-Your application may have [SSR enabled](/v3/advanced/server-side-rendering) for development and production, but you might not need it during testing. <PhpSpecific>Set `INERTIA_SSR_ENABLED` to `false` in your `phpunit.xml`.</PhpSpecific><RustSpecific>New applications already set `("INERTIA_SSR", "false")` in `src/testing.rs`.</RustSpecific>
+Your application may have [SSR enabled](/v3/advanced/server-side-rendering) for development and production, but you might not need it during testing. <RustSpecific>New applications already set `("INERTIA_SSR", "false")` in `src/testing.rs`.</RustSpecific><GoSpecific>New applications already set `"INERTIA_SSR": "false"` in `tests/tests.go`.</GoSpecific><PhpSpecific>Set `INERTIA_SSR_ENABLED` to `false` in your `phpunit.xml`.</PhpSpecific>
 
 <CodeGroup>
-
-```xml Laravel PHP icon="php" phpunit.xml
-<env name="INERTIA_SSR_ENABLED" value="false" />
-```
 
 ```rust Laravel Rust icon="rust" src/testing.rs
 use laravel::foundation::ApplicationBuilder;
@@ -530,6 +720,24 @@ pub fn configure() -> ApplicationBuilder {
         ])
         .refresh_database()
 }
+```
+
+```go Laravel Go icon="golang" tests/tests.go
+func New(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
+    with = append([]laraveltest.Option{
+        laraveltest.Env(map[string]string{
+            "INERTIA_SSR": "false",
+            // ...
+        }),
+        laraveltest.RefreshDatabase,
+    }, with...)
+
+    return laraveltest.New(t, bootstrap.Options(), with...)
+}
+```
+
+```xml Laravel PHP icon="php" phpunit.xml
+<env name="INERTIA_SSR_ENABLED" value="false" />
 ```
 
 </CodeGroup>

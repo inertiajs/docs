@@ -6,26 +6,9 @@ Flash data lets you send one-time data to your front end that won't reappear whe
 
 ## Flashing Data
 
-You may flash data using <PhpSpecific>`Inertia::flash()`</PhpSpecific><RustSpecific>`inertia::flash()`</RustSpecific>.
+You may flash data using <RustSpecific>`inertia::flash()`</RustSpecific><GoSpecific>`inertia.Flash()`</GoSpecific><PhpSpecific>`Inertia::flash()`</PhpSpecific>.
 
 <CodeGroup>
-
-```php Laravel PHP icon="php"
-public function store(Request $request)
-{
-    $user = User::create($request->validated());
-
-    Inertia::flash('message', 'User created successfully!');
-
-    // Or flash multiple values at once...
-    Inertia::flash([
-        'message' => 'User created!',
-        'newUserId' => $user->id,
-    ]);
-
-    return back();
-}
-```
 
 ```rust Laravel Rust icon="rust"
 use laravel::inertia;
@@ -44,15 +27,57 @@ pub async fn store(Valid(input): Valid<NewUser>) -> laravel::Result<Redirect> {
 }
 ```
 
-</CodeGroup>
+```go Laravel Go icon="golang"
+package users
 
-Chaining with `back()` is also supported.
+import (
+    "go.laravel.com/inertia"
+    "go.laravel.com/model"
+    "go.laravel.com/web"
 
-<CodeGroup>
+    "app/models"
+)
+
+func Store(r *web.Request) *web.Response {
+    form, err := r.Validate[StoreUser]()
+    if err != nil {
+        return web.Fail(err)
+    }
+
+    user := models.User{Name: form.Name, Email: form.Email}
+    if err := model.Create(r, &user); err != nil {
+        return web.Fail(err)
+    }
+
+    inertia.Flash(r, "message", "User created successfully!")
+    inertia.Flash(r, "newUserId", user.ID)
+
+    return web.Back()
+}
+```
 
 ```php Laravel PHP icon="php"
-return Inertia::flash('newUserId', $user->id)->back();
+public function store(Request $request)
+{
+    $user = User::create($request->validated());
+
+    Inertia::flash('message', 'User created successfully!');
+
+    // Or flash multiple values at once...
+    Inertia::flash([
+        'message' => 'User created!',
+        'newUserId' => $user->id,
+    ]);
+
+    return back();
+}
 ```
+
+</CodeGroup>
+
+<RustSpecific>
+
+Chaining with `back()` is also supported.
 
 ```rust Laravel Rust icon="rust"
 use laravel::inertia::{HttpResponse, Inertia};
@@ -64,22 +89,21 @@ pub async fn store(inertia: Inertia, Valid(input): Valid<NewUser>) -> laravel::R
 }
 ```
 
-</CodeGroup>
+</RustSpecific>
 
-You may also chain `flash()` onto `render()`, or vice versa.
+<PhpSpecific>
 
-<CodeGroup>
+Chaining with `back()` is also supported.
 
 ```php Laravel PHP icon="php"
-return Inertia::render('Projects/Index', [
-    'projects' => $projects,
-])->flash('highlight', $project->id);
-
-// Or...
-
-return Inertia::flash('highlight', $project->id)
-    ->render('Projects/Index', ['projects' => $projects]);
+return Inertia::flash('newUserId', $user->id)->back();
 ```
+
+</PhpSpecific>
+
+<RustSpecific>You may also chain `flash()` onto `render()`, or vice versa.</RustSpecific><GoSpecific>To flash data onto a page you are rendering directly, call `inertia.Flash()` before `inertia.Render()`.</GoSpecific><PhpSpecific>You may also chain `flash()` onto `render()`, or vice versa.</PhpSpecific>
+
+<CodeGroup>
 
 ```rust Laravel Rust icon="rust"
 inertia::render("Projects/Index", props! { projects })
@@ -90,6 +114,23 @@ inertia::render("Projects/Index", props! { projects })
 inertia
     .flash("highlight", project.id)
     .render("Projects/Index", props! { projects })
+```
+
+```go Laravel Go icon="golang"
+inertia.Flash(r, "highlight", project.ID)
+
+return inertia.Render("Projects/Index", inertia.Props{"projects": projects})
+```
+
+```php Laravel PHP icon="php"
+return Inertia::render('Projects/Index', [
+    'projects' => $projects,
+])->flash('highlight', $project->id);
+
+// Or...
+
+return Inertia::flash('highlight', $project->id)
+    ->render('Projects/Index', ['projects' => $projects]);
 ```
 
 </CodeGroup>
