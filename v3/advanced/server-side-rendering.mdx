@@ -631,10 +631,10 @@ if (request()->is('admin/*')) {
 ```
 
 ```rust Laravel Rust icon="rust"
-use laravel::inertia::{self, Page, props};
+use laravel::inertia::{self, Page};
 
 pub async fn dashboard() -> Page {
-    inertia::render("Admin/Dashboard", props! {}).without_ssr()
+    inertia::render("Admin/Dashboard", ()).without_ssr()
 }
 ```
 

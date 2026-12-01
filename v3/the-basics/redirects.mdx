@@ -104,13 +104,13 @@ return redirect('/article/new-slug')->preserveFragment();
 ```
 
 ```rust Laravel Rust icon="rust"
-use laravel::inertia::Inertia;
+use laravel::inertia;
 use laravel::prelude::*;
 
-pub async fn show(inertia: Inertia) -> Redirect {
-    inertia.preserve_fragment();
+pub async fn show() -> laravel::Result<Redirect> {
+    inertia::preserve_fragment()?;
 
-    Redirect::to("/article/new-slug")
+    Ok(Redirect::to("/article/new-slug"))
 }
 ```
 

@@ -59,7 +59,7 @@ impl inertia::Middleware for HandleInertiaRequests {
 
 </CodeGroup>
 
-Alternatively, you can manually share data using <PhpSpecific>`Inertia::share()`</PhpSpecific><RustSpecific>the `Inertia` extractor's `share()` method</RustSpecific>.
+Alternatively, you can manually share data using <PhpSpecific>`Inertia::share()`</PhpSpecific><RustSpecific>`inertia::share()`</RustSpecific>.
 
 <CodeGroup>
 
@@ -77,21 +77,21 @@ Inertia::share('user', fn (Request $request) => $request->user()
 ```
 
 ```rust Laravel Rust icon="rust"
-use laravel::inertia::{self, Inertia};
+use laravel::inertia::{self, Page};
 use laravel::prelude::*;
 
-pub async fn index(inertia: Inertia, request: Request) -> laravel::Result<inertia::Page> {
+pub async fn index(request: Request) -> laravel::Result<Page> {
     let session = request.session()?.clone();
 
     // Synchronously...
-    inertia.share("appName", laravel::config().app.name.clone());
+    inertia::share("appName", laravel::config().app.name.clone())?;
 
     // Lazily...
-    inertia.share("cartCount", inertia::lazy(async move || {
+    inertia::share("cartCount", inertia::lazy(async move || {
         session.get::<Vec<String>>("cart").unwrap_or_default().len()
-    }));
+    }))?;
 
-    Ok(inertia.render("Dashboard", inertia::props! {}))
+    Ok(inertia::render("Dashboard", ()))
 }
 ```
 
@@ -154,7 +154,7 @@ class HandleInertiaRequests extends Middleware
 
 </PhpSpecific>
 
-You may also share once props manually <PhpSpecific>using `Inertia::shareOnce()`</PhpSpecific><RustSpecific>by passing `inertia::once()` to `inertia.share()`</RustSpecific>.
+You may also share once props manually <PhpSpecific>using `Inertia::shareOnce()`</PhpSpecific><RustSpecific>by passing `inertia::once()` to `inertia::share()`</RustSpecific>.
 
 <CodeGroup>
 
@@ -163,7 +163,7 @@ Inertia::shareOnce('countries', fn () => Country::all());
 ```
 
 ```rust Laravel Rust icon="rust"
-inertia.share("countries", inertia::once(async || Country::all().await));
+inertia::share("countries", inertia::once(async || Country::all().await))?;
 ```
 
 </CodeGroup>

@@ -43,7 +43,7 @@ impl inertia::Middleware for HandleInertiaRequests {
 
 </CodeGroup>
 
-You are able to opt out of encryption on specific pages by <PhpSpecific>passing `false` to `Inertia::encryptHistory()`</PhpSpecific><RustSpecific>chaining `.encrypt_history(false)` onto `inertia::render()`</RustSpecific>.
+You are able to opt out of encryption on specific pages by <PhpSpecific>passing `false` to `Inertia::encryptHistory()`</PhpSpecific><RustSpecific>calling `inertia::encrypt_history(false)?` or chaining `.encrypt_history(false)` onto `inertia::render()`</RustSpecific>.
 
 <CodeGroup>
 
@@ -52,14 +52,14 @@ Inertia::encryptHistory(false);
 ```
 
 ```rust Laravel Rust icon="rust"
-inertia::render("Dashboard", props! {}).encrypt_history(false)
+inertia::render("Dashboard", ()).encrypt_history(false)
 ```
 
 </CodeGroup>
 
 ### Per-request Encryption
 
-To encrypt the history of an individual request, <PhpSpecific>call `Inertia::encryptHistory()` before returning the response</PhpSpecific><RustSpecific>chain `.encrypt_history(true)` onto `inertia::render()`</RustSpecific>.
+To encrypt the history of an individual request, <PhpSpecific>call `Inertia::encryptHistory()` before returning the response</PhpSpecific><RustSpecific>call `inertia::encrypt_history(true)?` or chain `.encrypt_history(true)` onto `inertia::render()`</RustSpecific>.
 
 <CodeGroup>
 
@@ -99,7 +99,7 @@ In Laravel Rust, you can enable history encryption globally in `HandleInertiaReq
 
 ## Clearing History
 
-To clear the history state, call <PhpSpecific>`Inertia::clearHistory()`</PhpSpecific><RustSpecific>`inertia.clear_history()`</RustSpecific> before returning the response.
+To clear the history state, call <PhpSpecific>`Inertia::clearHistory()`</PhpSpecific><RustSpecific>`inertia::clear_history()?`</RustSpecific> before returning the response.
 
 <CodeGroup>
 
@@ -108,13 +108,13 @@ Inertia::clearHistory();
 ```
 
 ```rust Laravel Rust icon="rust"
-use laravel::inertia::Inertia;
+use laravel::inertia;
 use laravel::prelude::*;
 
-pub async fn logout(inertia: Inertia) -> Redirect {
-    inertia.clear_history();
+pub async fn logout() -> laravel::Result<Redirect> {
+    inertia::clear_history()?;
 
-    Redirect::to("/")
+    Ok(Redirect::to("/"))
 }
 ```
 

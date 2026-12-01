@@ -54,7 +54,7 @@ inertia::render("Billing", props! {
 
 </CodeGroup>
 
-You may also refresh a once prop conditionally<PhpSpecific> by passing a boolean to `fresh()`</PhpSpecific>.
+You may also refresh a once prop conditionally <PhpSpecific>by passing a boolean to `fresh()`</PhpSpecific><RustSpecific>using `fresh_if()`</RustSpecific>.
 
 <CodeGroup>
 
@@ -65,10 +65,9 @@ return Inertia::render('Billing', [
 ```
 
 ```rust Laravel Rust icon="rust"
-let plans = inertia::once(async || Plan::all().await);
-let plans = if condition { plans.fresh() } else { plans };
-
-inertia::render("Billing", props! { plans => plans })
+inertia::render("Billing", props! {
+    plans => inertia::once(async || Plan::all().await).fresh_if(condition),
+})
 ```
 
 </CodeGroup>
@@ -162,7 +161,7 @@ Both pages share the same underlying data because they use the same custom key, 
 
 ## Sharing Once Props
 
-You may share once props globally using <PhpSpecific>`Inertia::share()`</PhpSpecific><RustSpecific>`HandleInertiaRequests::share` or `inertia.share()`</RustSpecific>.
+You may share once props globally using <PhpSpecific>`Inertia::share()`</PhpSpecific><RustSpecific>`HandleInertiaRequests::share` or `inertia::share()`</RustSpecific>.
 
 <CodeGroup>
 
@@ -171,7 +170,7 @@ Inertia::share('countries', Inertia::once(fn () => Country::all()));
 ```
 
 ```rust Laravel Rust icon="rust"
-inertia.share("countries", inertia::once(async || Country::all().await));
+inertia::share("countries", inertia::once(async || Country::all().await))?;
 ```
 
 </CodeGroup>
@@ -231,7 +230,7 @@ impl inertia::Middleware for HandleInertiaRequests {
     async fn share(&self, request: &Request) -> laravel::Result<Props> {
         let auth = match request.user::<User>().await? {
             Some(user) => inertia::once(async move || user),
-            None => inertia::Prop::value(None::<User>),
+            None => inertia::null(),
         };
 
         Ok(props! { auth => auth })
