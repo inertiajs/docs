@@ -2,6 +2,9 @@
 title: Code Splitting
 ---
 
+import { PhpSpecific } from "/snippets/php-specific.jsx"
+import { RustSpecific } from "/snippets/rust-specific.jsx"
+
 By default, Inertia lazy-loads page components, splitting each page into its own bundle that is loaded on demand. This reduces the initial JavaScript bundle size but requires additional requests when visiting new pages.
 
 You may disable lazy loading to eagerly bundle all pages into a single file. Eager loading eliminates per-page requests but increases the initial bundle size.
@@ -56,7 +59,9 @@ resolve: name => {
 
 ## Preloading the Initial Page
 
-On the first visit to your application, the browser must download and execute your main JavaScript bundle before it knows which page component to load. You may avoid this extra round trip by passing the current page component to the `@vite` directive in your root template, which preloads the page component and its dependencies alongside your main bundle.
+On the first visit to your application, the browser must download and execute your main JavaScript bundle before it knows which page component to load. You may avoid this extra round trip by passing the current page component to Vite in your root template (<PhpSpecific>`@vite`</PhpSpecific><RustSpecific>`{{ vite(...) }}`</RustSpecific>), which preloads the page component and its dependencies alongside your main bundle.
+
+<PhpSpecific>
 
 <CodeGroup>
 
@@ -74,15 +79,25 @@ On the first visit to your application, the browser must download and execute yo
 
 </CodeGroup>
 
-The `$page` variable is available in your root template and contains the [page object](/v3/core-concepts/the-protocol#the-page-object).
+</PhpSpecific>
+
+<RustSpecific>
+
+```html Laravel Rust icon="rust" resources/views/app.html
+{{ vite("resources/js/app.tsx", "resources/js/pages/" ~ page.component ~ ".tsx") }}
+```
+
+</RustSpecific>
+
+The <PhpSpecific>`$page`</PhpSpecific><RustSpecific>`page`</RustSpecific> variable is available in your root template and contains the [page object](/v3/core-concepts/the-protocol#the-page-object).
 
 ### Link Headers
 
-Laravel's `AddLinkHeadersForPreloadedAssets` middleware, included in the Laravel starter kits, adds every preloaded asset to a `Link` response header, allowing the browser to start downloading them before parsing the HTML. Since the dependencies of the page component are included as well, this header may exceed your web server's response header buffer on larger pages, causing the initial page load to fail. Subsequent Inertia visits are not affected, as they return JSON without rendering the root template.
+The `AddLinkHeadersForPreloadedAssets` middleware, included in the Laravel PHP starter kits, adds every preloaded asset to a `Link` response header, allowing the browser to start downloading them before parsing the HTML. Since the dependencies of the page component are included as well, this header may exceed your web server's response header buffer on larger pages, causing the initial page load to fail. Subsequent Inertia visits are not affected, as they return JSON without rendering the root template.
 
 You may limit the number of assets included in the header using the middleware's `using()` method, which is available as of Laravel 12.12.
 
-```php
+```php Laravel PHP icon="php"
 use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 

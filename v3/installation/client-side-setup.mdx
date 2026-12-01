@@ -15,9 +15,9 @@ Once you have your [server-side framework configured](/v3/installation/server-si
     arrow="true"
     cta="Start building"
 >
-Laravel's starter kits provide out-of-the-box scaffolding for new Inertia applications.
+<PhpSpecific>Laravel's starter kits</PhpSpecific><RustSpecific>New Laravel Rust applications (`laravel new --rust`)</RustSpecific> provide out-of-the-box scaffolding for new Inertia applications.
 
-These starter kits are the absolute fastest way to start building a new Inertia project using Laravel and Vue or React. However, if you would like to manually install Inertia into your application, please consult the documentation below.
+These are the fastest way to start building a new Inertia project using Laravel.<RustSpecific> New Laravel Rust applications come pre-configured with React, TypeScript, Tailwind, and Vite Plus.</RustSpecific> However, if you would like to manually install Inertia into your application, please consult the documentation below.
 
 </Card>
 
@@ -445,6 +445,8 @@ createInertiaApp({
 
 By default, page components are lazy-loaded, splitting each page into its own bundle. To eagerly bundle all pages into a single file instead, see the [code splitting](/v3/advanced/code-splitting) documentation.
 
+<PhpSpecific>
+
 The `laravel-vite-plugin` package also provides a [`resolvePageComponent`](https://laravel.com/docs/vite#inertia) helper that may be used to resolve page components.
 
 <CodeGroup>
@@ -468,6 +470,8 @@ resolve: name => resolvePageComponent(`./Pages/${name}.svelte`, import.meta.glob
 ```
 
 </CodeGroup>
+
+</PhpSpecific>
 
 ## Configuring Defaults
 

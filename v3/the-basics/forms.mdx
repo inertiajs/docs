@@ -3,7 +3,9 @@ title: Forms
 ---
 
 import { ClientSpecific } from "/snippets/client-specific.jsx";
+import { PhpSpecific } from "/snippets/php-specific.jsx";
 import { ReactSpecific } from "/snippets/react-specific.jsx";
+import { RustSpecific } from "/snippets/rust-specific.jsx";
 import { SvelteSpecific } from "/snippets/svelte-specific.jsx";
 import { VueSpecific } from "/snippets/vue-specific.jsx";
 
@@ -1078,7 +1080,7 @@ Both the `<Form>` component and `useFormContext` accept generic type parameters 
 The `<Form>` component includes built-in support for [Laravel Precognition](https://laravel.com/docs/precognition), enabling real-time form validation without duplicating your server-side validation rules on the client.
 
 <Note>
-  Precognition requires server-side support. Laravel users should see the
+  Precognition requires server-side support. Laravel PHP users should see the
   [Laravel Precognition documentation](https://laravel.com/docs/precognition)
   for setup instructions. For other frameworks, see the [protocol
   page](/v3/core-concepts/the-protocol#request-headers) for implementation
@@ -1693,7 +1695,7 @@ const { progress } = useForm({ ... })
 
 ### Form Errors
 
-If there are form validation errors, they are available via the `errors` property. When building Laravel-powered Inertia applications, form errors will automatically be populated when your application throws instances of `ValidationException`, such as when using `{'$request->validate()'}`.
+If there are form validation errors, they are available via the `errors` property. When building Laravel-powered Inertia applications, form errors are automatically populated when validation fails<PhpSpecific>, such as when throwing a `ValidationException` via `$request->validate()`</PhpSpecific><RustSpecific>, such as when validating with `Valid<T>`, `request.validate::<T>()`, or `invalid!`</RustSpecific>.
 
 <CodeGroup>
 
@@ -2085,7 +2087,7 @@ form.submit(store());
 Just like the `<Form>` component, the `useForm` helper supports [Precognition](#precognition) for real-time validation. You may enable it by chaining the `withPrecognition()` method with the HTTP method and endpoint for validation requests.
 
 <Note>
-  Precognition requires server-side support. Laravel users should see the
+  Precognition requires server-side support. Laravel PHP users should see the
   [Laravel Precognition documentation](https://laravel.com/docs/precognition)
   for setup instructions. For other frameworks, see the [protocol
   page](/v3/core-concepts/the-protocol#request-headers) for implementation
@@ -2383,9 +2385,11 @@ With Precognition enabled, you may call `submit()` without arguments to dispatch
 
 ## Server-Side Responses
 
-When using Inertia, you don't typically inspect form responses client-side like you would with traditional XHR/fetch requests. Instead, your server-side route or controller issues a [redirect](/v3/the-basics/redirects) response after processing the form, often redirecting to a success page.
+When using Inertia, you don't typically inspect form responses client-side like you would with traditional XHR/fetch requests. Instead, your server-side route, controller, or handler issues a [redirect](/v3/the-basics/redirects) response after processing the form, often redirecting to a success page.
 
-```php
+<CodeGroup>
+
+```php Laravel PHP icon="php"
 class UsersController extends Controller
 {
     public function index()
@@ -2407,6 +2411,39 @@ class UsersController extends Controller
     }
 }
 ```
+
+```rust Laravel Rust icon="rust"
+use laravel::inertia::{self, Page, props};
+use laravel::model::create;
+use laravel::prelude::*;
+
+use crate::models::User;
+
+#[laravel::input(fills = User)]
+#[validate(anyone)]
+pub struct StoreUser {
+    #[validate(required, max_length(50))]
+    pub first_name: String,
+    #[validate(required, max_length(50))]
+    pub last_name: String,
+    #[validate(required, max_length(50), email)]
+    pub email: String,
+}
+
+pub async fn index() -> laravel::Result<Page> {
+    let users = User::all().await?;
+
+    Ok(inertia::render("Users/Index", props! { users }))
+}
+
+pub async fn store(Valid(input): Valid<StoreUser>) -> laravel::Result<Redirect> {
+    create!(User { ..input }).await?;
+
+    Ok(redirect!(index))
+}
+```
+
+</CodeGroup>
 
 This redirect-based approach works with all form submission methods: the `<Form>` component, `useForm` helper, and manual router submissions. It makes handling Inertia forms feel very similar to classic server-side form submissions.
 
