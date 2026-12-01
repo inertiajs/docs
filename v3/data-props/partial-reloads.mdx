@@ -130,45 +130,97 @@ import { inertia, Link } from '@inertiajs/svelte'
 
 ## Lazy Data Evaluation
 
-For partial reloads to be most effective, be sure to also use lazy data evaluation when returning props from your server-side routes or controllers. This can be accomplished by wrapping all optional page data in a closure.
+For partial reloads to be most effective, be sure to also use lazy data evaluation when returning props from your server-side routes or controllers. This can be accomplished by wrapping optional page data in <PhpSpecific>a closure</PhpSpecific><RustSpecific>`inertia::lazy()`</RustSpecific>.
 
-```php
+<CodeGroup>
+
+```php Laravel PHP icon="php"
 return Inertia::render('Users/Index', [
     'users' => fn () => User::all(),
     'companies' => fn () => Company::all(),
 ]);
 ```
 
-When Inertia performs a request, it will determine which data is required and only then will it evaluate the closure. This can significantly increase the performance of pages that contain a lot of optional data.
+```rust Laravel Rust icon="rust"
+use laravel::inertia::{self, Page, props};
 
-Additionally, Inertia provides an `Inertia::optional()` method to specify that a prop should never be included unless explicitly requested using the `only` option:
+use crate::models::{Company, User};
 
-```php
+pub async fn index() -> Page {
+    inertia::render("Users/Index", props! {
+        users => inertia::lazy(async || User::all().await),
+        companies => inertia::lazy(async || Company::all().await),
+    })
+}
+```
+
+</CodeGroup>
+
+When Inertia performs a request, it will determine which data is required and only then will it evaluate the callback. This can significantly increase the performance of pages that contain a lot of optional data.
+
+Additionally, Inertia provides <PhpSpecific>`Inertia::optional()`</PhpSpecific><RustSpecific>`inertia::optional()`</RustSpecific> to specify that a prop should never be included unless explicitly requested using the `only` option:
+
+<CodeGroup>
+
+```php Laravel PHP icon="php"
 return Inertia::render('Users/Index', [
     'users' => Inertia::optional(fn () => User::all()),
 ]);
 ```
 
-On the inverse, you can use the `Inertia::always()` method to specify that a prop should always be included, even if it has not been explicitly required in a partial reload.
+```rust Laravel Rust icon="rust"
+inertia::render("Users/Index", props! {
+    users => inertia::optional(async || User::all().await),
+})
+```
 
-```php
+</CodeGroup>
+
+On the inverse, you can use <PhpSpecific>`Inertia::always()`</PhpSpecific><RustSpecific>`inertia::always()`</RustSpecific> to specify that a prop should always be included, even if it has not been explicitly required in a partial reload.
+
+<CodeGroup>
+
+```php Laravel PHP icon="php"
 return Inertia::render('Users/Index', [
     'users' => Inertia::always(User::all()),
 ]);
 ```
 
+```rust Laravel Rust icon="rust"
+inertia::render("Users/Index", props! {
+    users => inertia::always(User::all().await?),
+})
+```
+
+</CodeGroup>
+
 Here's a summary of each approach:
 
-| Approach                                                                              | Standard Visits | Partial Reloads | Evaluated        |
-| :------------------------------------------------------------------------------------ | :-------------- | :-------------- | :--------------- |
-| <span style={{whiteSpace: 'nowrap'}}>`User::all()`</span>                             | Always          | Optionally      | Always           |
-| <span style={{whiteSpace: 'nowrap'}}>`fn () => User::all()`</span>                    | Always          | Optionally      | Only when needed |     |
-| <span style={{whiteSpace: 'nowrap'}}>`Inertia::optional(fn () => User::all())`</span> | Never           | Optionally      | Only when needed |     |
-| <span style={{whiteSpace: 'nowrap'}}>`Inertia::always(fn () => User::all())`</span>   | Always          | Always          | Always           |     |
+<PhpSpecific>
+
+| Syntax | Standard Visits | Partial Reloads | Evaluated |
+| :-- | :-- | :-- | :-- |
+| <span style={{whiteSpace: 'nowrap'}}>`User::all()`</span> | Always | Optionally | Always |
+| <span style={{whiteSpace: 'nowrap'}}>`fn () => User::all()`</span> | Always | Optionally | Only when needed |
+| <span style={{whiteSpace: 'nowrap'}}>`Inertia::optional(fn () => User::all())`</span> | Never | Optionally | Only when needed |
+| <span style={{whiteSpace: 'nowrap'}}>`Inertia::always(fn () => User::all())`</span> | Always | Always | Always |
+
+</PhpSpecific>
+
+<RustSpecific>
+
+| Syntax | Standard Visits | Partial Reloads | Evaluated |
+| :-- | :-- | :-- | :-- |
+| <span style={{whiteSpace: 'nowrap'}}>`User::all().await?`</span> | Always | Optionally | Always |
+| <span style={{whiteSpace: 'nowrap'}}>`inertia::lazy(async \|\| User::all().await)`</span> | Always | Optionally | Only when needed |
+| <span style={{whiteSpace: 'nowrap'}}>`inertia::optional(async \|\| User::all().await)`</span> | Never | Optionally | Only when needed |
+| <span style={{whiteSpace: 'nowrap'}}>`inertia::always(inertia::lazy(async \|\| User::all().await))`</span> | Always | Always | Always |
+
+</RustSpecific>
 
 ## Preserving Errors
 
-Since the Laravel adapter shares errors using `Inertia::always()`, they are included in every response, even partial reloads where no validation runs. This means an empty error bag from the server will overwrite any existing client-side validation errors. You may use the `preserveErrors` option to keep existing errors when the server doesn't return new ones.
+Since the Laravel adapter shares errors as an always prop (<PhpSpecific>`Inertia::always()`</PhpSpecific><RustSpecific>`inertia::always()`</RustSpecific>), they are included in every response, even partial reloads where no validation runs. This means an empty error bag from the server will overwrite any existing client-side validation errors. You may use the `preserveErrors` option to keep existing errors when the server doesn't return new ones.
 
 <CodeGroup>
 
@@ -205,10 +257,20 @@ router.reload({
 
 You may chain the `once()` modifier onto an optional prop to ensure the data is resolved only once and remembered by the client across subsequent navigations.
 
-```php
+<CodeGroup>
+
+```php Laravel PHP icon="php"
 return Inertia::render('Users/Index', [
     'users' => Inertia::optional(fn () => User::all())->once(),
 ]);
 ```
+
+```rust Laravel Rust icon="rust"
+inertia::render("Users/Index", props! {
+    users => inertia::optional(async || User::all().await).once(),
+})
+```
+
+</CodeGroup>
 
 For more information on once props, see the [once props](/v3/data-props/once-props) documentation.

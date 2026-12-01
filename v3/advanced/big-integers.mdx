@@ -2,43 +2,90 @@
 title: Big Integers
 ---
 
+import { PhpSpecific } from "/snippets/php-specific.jsx"
+import { RustSpecific } from "/snippets/rust-specific.jsx"
+
 <Badge>v3.8.0+</Badge> <Badge>Laravel Adapter v3.5.0+</Badge>
 
 Sometimes you may wish to pass integers that exceed JavaScript's safe integer range, such as IDs from a 64-bit database column. JavaScript rounds those values while parsing JSON, so `900719925474099988` reaches your components as `900719925474100000`. Big integer support keeps them exact by delivering them as native `BigInt` values, following the JSON convention [documented on MDN](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/BigInt#use_within_json).
 
 ## Enabling Big Integers
 
-Big integer support is disabled by default and is enabled entirely on the server, so there is nothing to configure on the client. You may enable it for every response in your `config/inertia.php` file, or through the `INERTIA_PRESERVE_BIG_INTEGERS` environment variable.
+Big integer support is disabled by default and is enabled entirely on the server, so there is nothing to configure on the client. You may enable it for every response <PhpSpecific>in your `config/inertia.php` file (or through the `INERTIA_PRESERVE_BIG_INTEGERS` environment variable)</PhpSpecific><RustSpecific>via `HandleInertiaRequests::configure`</RustSpecific>.
 
-```php config/inertia.php
+<CodeGroup>
+
+```php Laravel PHP icon="php" config/inertia.php
 'preserve_big_integers' => true,
 ```
 
-Alternatively, you may enable it for a single response using the `preserveBigIntegers` method. This is useful when only a few pages of your application deal with large integers.
+```rust Laravel Rust icon="rust"
+use laravel::inertia;
 
-```php
+impl inertia::Middleware for HandleInertiaRequests {
+    fn configure(&self, config: inertia::Config) -> inertia::Config {
+        config.preserve_big_integers(true)
+    }
+}
+```
+
+</CodeGroup>
+
+Alternatively, you may enable it for a single response using <PhpSpecific>`preserveBigIntegers()`</PhpSpecific><RustSpecific>`preserve_big_integers(true)`</RustSpecific>. This is useful when only a few pages of your application deal with large integers.
+
+<CodeGroup>
+
+```php Laravel PHP icon="php"
 return Inertia::render('Orders/Show', [
     'order' => $order,
 ])->preserveBigIntegers();
 ```
 
-Passing `false` opts a single response out, which is useful once the feature is enabled in your configuration file.
+```rust Laravel Rust icon="rust"
+inertia::render("Orders/Show", props! { order })
+    .preserve_big_integers(true)
+```
 
-```php
+</CodeGroup>
+
+Passing `false` opts a single response out, which is useful once the feature is enabled globally.
+
+<CodeGroup>
+
+```php Laravel PHP icon="php"
 return Inertia::render('Reports/Index', $props)->preserveBigIntegers(false);
 ```
+
+```rust Laravel Rust icon="rust"
+inertia::render("Reports/Index", props! { reports })
+    .preserve_big_integers(false)
+```
+
+</CodeGroup>
 
 ## How Values Are Transported
 
 Integers outside the safe range are wrapped in a marker object before the response is encoded. The client turns that marker back into a `BigInt`, so your component receives the exact value.
 
-```php
+<CodeGroup>
+
+```php Laravel PHP icon="php"
 return Inertia::render('Users/Show', [
     'id' => 900719925474099988,
 ]);
 
 // The response carries {"$bigint": "900719925474099988"}
 ```
+
+```rust Laravel Rust icon="rust"
+inertia::render("Users/Show", props! {
+    id => 900719925474099988_i64,
+})
+
+// The response carries {"$bigint": "900719925474099988"}
+```
+
+</CodeGroup>
 
 <CodeGroup>
 
@@ -77,17 +124,29 @@ Markers are only revived on pages that enable big integer support, so applicatio
 
 ## Objects and Classes
 
+<PhpSpecific>
+
 Arrays, plain objects, Eloquent models, collections, API resources, and values implementing `JsonSerializable` are all inspected for large integers, as are the public properties of your own classes. Built-in PHP classes such as `DateTime`, along with classes extending them, are passed through untouched, since they serialize through their own handlers.
+
+</PhpSpecific>
+
+<RustSpecific>
+
+Any prop value that implements `serde::Serialize`—including models, structs, maps, and vectors—is inspected for 64-bit integers outside JavaScript's safe range.
+
+</RustSpecific>
 
 ## Submitting Big Integers
 
-A `BigInt` submitted through the router, a form, or [Precognition](/v3/the-basics/forms#precognition) is sent as its digits, the same way form data and query strings send numbers. Your controller receives a numeric string, which validation rules such as `integer` and the request's `integer` method handle as usual.
+A `BigInt` submitted through the router, a form, or [Precognition](/v3/the-basics/forms#precognition) is sent as its digits, the same way form data and query strings send numbers. Your controller or handler receives a numeric value, which validation handles as usual.
 
 ```js
 router.post("/orders", { id: props.order.id });
 ```
 
-```php
+<CodeGroup>
+
+```php Laravel PHP icon="php"
 public function store(Request $request)
 {
     $request->validate(['id' => ['required', 'integer']]);
@@ -96,16 +155,45 @@ public function store(Request $request)
 }
 ```
 
+```rust Laravel Rust icon="rust"
+use laravel::prelude::*;
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct StoreOrder {
+    #[validate(required)]
+    pub id: i64,
+}
+
+pub async fn store(Valid(input): Valid<StoreOrder>) -> laravel::Result<Redirect> {
+    let id: i64 = input.id; // 900719925474099988
+
+    Ok(Redirect::back())
+}
+```
+
+</CodeGroup>
+
 The [`useHttp`](/v3/the-basics/http-requests) hook does not handle `BigInt` values, since it is commonly used to call third-party APIs. Convert those values to a string before sending them.
 
 ## Testing
 
 Inertia's [testing helpers](/v3/advanced/testing#endpoint-tests) turn markers back into integers, so you may assert against the same values you passed to the response.
 
-```php
+<CodeGroup>
+
+```php Laravel PHP icon="php"
 $response->assertInertia(fn (Assert $page) => $page
     ->where('order.id', 900719925474099988)
 );
 
 $response->inertiaProps('order.id'); // 900719925474099988
 ```
+
+```rust Laravel Rust icon="rust"
+let page = app.get("/orders/1").await.assert_inertia();
+
+page.equals("order.id", 900719925474099988_i64);
+```
+
+</CodeGroup>

@@ -2,6 +2,9 @@
 title: Events
 ---
 
+import { PhpSpecific } from "/snippets/php-specific.jsx"
+import { RustSpecific } from "/snippets/rust-specific.jsx"
+
 Inertia provides an event system that allows you to "hook into" the various lifecycle events of the library.
 
 ## Registering Listeners
@@ -793,7 +796,7 @@ The `navigate` event is not cancelable.
 
 <Badge>v3.6.0+</Badge>
 
-The `location` event fires whenever Inertia is about to force a full-page navigation, either because the [asset version](/v3/advanced/asset-versioning) changed or because the server returned an `Inertia::location()` redirect. The event detail includes a `versionChange` boolean so you may tell an automatic asset version change apart from a manual redirect.
+The `location` event fires whenever Inertia is about to force a full-page navigation, either because the [asset version](/v3/advanced/asset-versioning) changed or because the server returned a location redirect (<PhpSpecific>`Inertia::location()`</PhpSpecific><RustSpecific>`inertia::location()`</RustSpecific>). The event detail includes a `versionChange` boolean so you may tell an automatic asset version change apart from a manual redirect.
 
 <CodeGroup>
 
