@@ -2,6 +2,9 @@
 title: Live Props
 ---
 
+import { PhpSpecific } from "/snippets/php-specific.jsx";
+import { RustSpecific } from "/snippets/rust-specific.jsx";
+
 Sometimes you may wish to keep a prop in sync with your server without any user interaction. Live props listen for your broadcast events and refresh the props those events affect, making them ideal for order statuses, unread counts, or dashboard metrics.
 
 Live props are refreshed using [partial reloads](/v3/data-props/partial-reloads), so the client receives whatever your controller returns at that moment. Events may also [carry the new values](#broadcasting-values) themselves.

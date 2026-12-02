@@ -2,6 +2,9 @@
 title: Responses
 ---
 
+import { PhpSpecific } from "/snippets/php-specific.jsx";
+import { RustSpecific } from "/snippets/rust-specific.jsx";
+
 ## Creating Responses
 
 Creating an Inertia response is simple. To get started, invoke <PhpSpecific>`Inertia::render()`</PhpSpecific><RustSpecific>`inertia::render()`</RustSpecific> within your controller or route handler, providing both the name of the [JavaScript page component](/v3/the-basics/pages) that you wish to render, as well as any properties (data) for the page.

@@ -2,6 +2,9 @@
 title: The Protocol
 ---
 
+import { PhpSpecific } from "/snippets/php-specific.jsx";
+import { RustSpecific } from "/snippets/rust-specific.jsx";
+
 This page specifies the Inertia protocol, which defines the requests and responses exchanged between the Inertia client and your server. The [how it works](/v3/core-concepts/how-it-works) page gives a high-level overview.
 
 The protocol is framework-agnostic, so any backend that speaks HTTP may implement it. The official Laravel adapters (for Laravel PHP and Laravel Rust) are the reference implementations, and the requests and responses on this page show their output. Placeholders such as `...` and comments shorten the longer examples. The [building an adapter](/v3/advanced/building-an-adapter) guide explains how to structure an implementation around this specification.
