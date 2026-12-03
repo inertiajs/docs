@@ -9,10 +9,34 @@ import { ReactSpecific } from "/snippets/react-specific.jsx"
 import { RustSpecific } from "/snippets/rust-specific.jsx"
 import { SvelteSpecific } from "/snippets/svelte-specific.jsx"
 import { VueSpecific } from "/snippets/vue-specific.jsx"
+import { PhoenixSpecific } from "/snippets/phoenix-specific.jsx";
 
 Server-side rendering pre-renders your JavaScript pages on the server, allowing your visitors to receive fully rendered HTML when they visit your application. Since fully rendered HTML is served by your application, it's also easier for search engines to index your site.
 
 Server-side rendering uses Node.js to render your pages in a background process; therefore, Node must be available on your server for server-side rendering to function properly. Inertia's SSR server requires Node.js 22 or higher.
+
+<PhoenixSpecific>
+
+In Phoenix, there is no separate SSR server. Instead, `Inertia.SSR` starts a pool of Node.js workers in your application's supervision tree using the optional [`nodejs`](https://hex.pm/packages/nodejs) package, and calls your compiled SSR bundle directly. Phoenix applications typically build their assets with esbuild rather than Vite, so the adapter's esbuild guides ([React](https://hexdocs.pm/inertia/esbuild_react.html#server-side-rendering), [Vue](https://hexdocs.pm/inertia/esbuild_vue.html#server-side-rendering), [Svelte](https://hexdocs.pm/inertia/esbuild_svelte.html#server-side-rendering)) cover the SSR entry point and its build.
+
+Add `{:nodejs, ">= 3.1.4 and < 4.0.0"}` to your dependencies, start the pool before your endpoint, and enable SSR in your configuration.
+
+```elixir
+# lib/my_app/application.ex
+children = [
+  # ...
+  {Inertia.SSR, path: Path.join([Application.app_dir(:my_app), "priv"])},
+  MyAppWeb.Endpoint
+]
+
+# config/config.exs
+config :inertia,
+  ssr: true
+```
+
+The `path` option is the directory containing your compiled `ssr.js` file. If your SSR bundle is an ES module, pass `esm: true` as well.
+
+</PhoenixSpecific>
 
 ## Laravel Starter Kits
 
@@ -107,6 +131,12 @@ INERTIA_SSR=true
 
 </RustSpecific>
 
+<PhoenixSpecific>
+
+Since the Phoenix adapter uses its own Node.js workers, the Vite dev server is not involved. The esbuild guides add a watcher that rebuilds your SSR bundle as you edit. For CommonJS bundles, which the guides use by default, the workers reload the bundle on every render unless `NODE_ENV` is set to `production`. ES module bundles (`esm: true`) are cached by Node, so you should restart your server to pick up changes.
+
+</PhoenixSpecific>
+
 <GoSpecific>
 
 SSR is disabled by default, so enable it in your `.env` file first:
@@ -146,6 +176,12 @@ Make sure `INERTIA_SSR=true` is set in your environment and that `bootstrap/ssr/
 
 </RustSpecific>
 
+<PhoenixSpecific>
+
+In Phoenix, build your SSR bundle along with your client assets. The esbuild guides add it to the `assets.deploy` alias for you. There is no SSR server to start, since the `Inertia.SSR` worker pool starts with your application. Be sure to set `NODE_ENV=production` in production so the workers cache your SSR bundle instead of reloading it on every render.
+
+</PhoenixSpecific>
+
 <GoSpecific>
 
 Make sure `INERTIA_SSR=true` is set in your environment. Laravel sends each page to `http://127.0.0.1:13714` by default, or to the address configured in `INERTIA_SSR_URL`.
@@ -155,6 +191,16 @@ Make sure `INERTIA_SSR=true` is set in your environment. Laravel sends each page
 ### Clustering
 
 By default, the SSR server runs on a single thread. You may enable clustering to start multiple Node servers on the same port, with requests handled by each thread in a round-robin fashion.
+
+<PhoenixSpecific>
+
+In Phoenix, the `Inertia.SSR` pool already runs multiple Node.js workers (four by default). You may change the number of workers using the `pool_size` option.
+
+```elixir
+{Inertia.SSR, path: Path.join([Application.app_dir(:my_app), "priv"]), pool_size: 8}
+```
+
+</PhoenixSpecific>
 
 ```js vite.config.js
 inertia({
@@ -183,6 +229,12 @@ The Vite plugin reuses your `app.js` entry point for SSR by default, so no separ
 For more control, such as providing a [manual `setup` callback](/v3/installation/client-side-setup#manual-setup), you may create a separate `resources/js/ssr.js` entry point and update your `app.js` to use [client-side hydration](#client-side-hydration).
 
 ### SSR Entry Point
+
+<PhoenixSpecific>
+
+In Phoenix, your entry point does not call `createServer`, since the adapter manages the Node.js processes itself. Instead, it exports a `render(page)` function that returns the same `createInertiaApp({ page, ... })` call shown below. The esbuild guides contain the complete entry point for each framework.
+
+</PhoenixSpecific>
 
 <CodeGroup>
 
@@ -446,6 +498,12 @@ createServer(page =>
 
 Once you have built both your client-side and server-side bundles, you may start the SSR server.
 
+<PhoenixSpecific>
+
+In Phoenix, there is no SSR server to start. The `Inertia.SSR` worker pool in your supervision tree starts and stops with your application.
+
+</PhoenixSpecific>
+
 <CodeGroup>
 
 ```bash Laravel Rust icon="rust"
@@ -467,6 +525,36 @@ php artisan inertia:start-ssr
 You may also invoke the SSR bundle with another JavaScript runtime, such as Bun.
 
 </RustSpecific>
+
+<PhoenixSpecific>
+
+You may also render pages with another JavaScript runtime, such as Bun, by implementing the `Inertia.SSR.Adapter` behaviour and passing it as the `ssr_adapter` option. Any other options you pass to `Inertia.SSR` are forwarded to the adapter's `init/1` callback.
+
+```elixir
+{Inertia.SSR,
+  path: Path.join([Application.app_dir(:my_app), "priv"]),
+  ssr_adapter: MyApp.SSR.BunAdapter}
+```
+
+```elixir
+defmodule MyApp.SSR.BunAdapter do
+  @behaviour Inertia.SSR.Adapter
+
+  @impl true
+  def init(opts), do: %{path: Keyword.fetch!(opts, :path)}
+
+  # Child specs to start under the Inertia.SSR supervisor
+  @impl true
+  def children(_config), do: []
+
+  @impl true
+  # Render the page and return {:ok, %{"head" => head, "body" => body}}
+  # or {:error, message} on failure.
+  def call(_page, _config), do: {:error, "not implemented"}
+end
+```
+
+</PhoenixSpecific>
 
 <GoSpecific>
 
@@ -530,6 +618,12 @@ SSR connection and render failures are logged via `tracing` before falling back 
 
 </RustSpecific>
 
+<PhoenixSpecific>
+
+In Phoenix, SSR failures raise an `Inertia.SSR.RenderError` unless you set `raise_on_ssr_failure: false`, in which case the failure is logged with `Logger.error` before falling back to client-side rendering.
+
+</PhoenixSpecific>
+
 <GoSpecific>
 
 SSR connection and render failures are reported through `r.Report` and logged before falling back to client-side rendering.
@@ -554,6 +648,17 @@ Event::listen(SsrRenderFailed::class, function (SsrRenderFailed $event) {
 ### Throwing on Error
 
 Since Inertia gracefully falls back to client-side rendering, SSR failures may go unnoticed. Your tests pass because the client-side render succeeds, but your users never receive server-rendered HTML. This is especially common in E2E tests with tools like Laravel Dusk or Pest Browser Testing.
+
+<PhoenixSpecific>
+
+In Phoenix, the `raise_on_ssr_failure` option defaults to `true`, so SSR failures raise an `Inertia.SSR.RenderError` instead of falling back silently. We recommend disabling it in production so that SSR failures fall back to client-side rendering instead of returning a `500` error.
+
+```elixir config/config.exs
+config :inertia,
+  raise_on_ssr_failure: config_env() != :prod
+```
+
+</PhoenixSpecific>
 
 <PhpSpecific>
 
@@ -582,6 +687,12 @@ You may set the environment variable in your `phpunit.xml` to enable this only d
 Laravel Rust's built-in SSR gateway uses a 5-second timeout by default and falls back to client-side rendering when the request fails.
 
 </RustSpecific>
+
+<PhoenixSpecific>
+
+In Phoenix, pages are rendered by calling the Node.js workers directly rather than over HTTP, and each render times out after 30 seconds. This timeout is set by the `nodejs` package and cannot be configured through `Inertia.SSR`. A render that times out is handled like any other SSR failure. For full control over how pages are rendered, you may provide a [custom SSR adapter](#running-the-ssr-server).
+
+</PhoenixSpecific>
 
 <GoSpecific>
 
@@ -622,6 +733,12 @@ Both the timeout and the callback apply to the render request and the health che
 
 SSR has two layers: the **Vite plugin** serves SSR during development and builds the SSR bundle for production, while the **Laravel adapter** dispatches rendering requests to the SSR server. To fully disable SSR, you should disable both.
 
+<PhoenixSpecific>
+
+In Phoenix, if your application builds its assets with esbuild rather than the Vite plugin, setting `ssr: false` in your `:inertia` configuration is enough. You may also remove `Inertia.SSR` from your supervision tree.
+
+</PhoenixSpecific>
+
 ```js vite.config.js
 inertia({
     ssr: false,
@@ -642,6 +759,11 @@ INERTIA_SSR=false
 'ssr' => [
     'enabled' => false,
 ],
+```
+
+```elixir Phoenix icon="/images/phoenix.svg" config/config.exs
+config :inertia,
+  ssr: false
 ```
 
 </CodeGroup>
@@ -672,7 +794,7 @@ Sometimes you may wish to skip server-side rendering for certain routes while ke
 
 ### Per-Request
 
-You may disable SSR for a single page or request. <RustSpecific>Chain `without_ssr()` onto `inertia::render()`.</RustSpecific><GoSpecific>Call `inertia.WithoutSSR(r)` before `inertia.Render()`.</GoSpecific><PhpSpecific>Set the `inertia.ssr.enabled` configuration value to `false`.</PhpSpecific>
+You may disable SSR for a single page or request. <RustSpecific>Chain `without_ssr()` onto `inertia::render()`.</RustSpecific><GoSpecific>Call `inertia.WithoutSSR(r)` before `inertia.Render()`.</GoSpecific><PhpSpecific>Set the `inertia.ssr.enabled` configuration value to `false`.</PhpSpecific><PhoenixSpecific>Pass `ssr: false` to `render_inertia`.</PhoenixSpecific>
 
 <CodeGroup>
 
@@ -698,7 +820,28 @@ if (request()->is('admin/*')) {
 }
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+def dashboard(conn, _params) do
+  render_inertia(conn, "Admin/Dashboard", ssr: false)
+end
+```
+
 </CodeGroup>
+
+<PhoenixSpecific>
+
+In Phoenix, you may also exclude paths from SSR using the `ssr_exclude_paths` configuration value. Strings match path prefixes, while regular expressions are matched against the request path.
+
+```elixir config/config.exs
+config :inertia,
+  ssr: true,
+  ssr_exclude_paths: [
+    "/admin",          # Matches paths starting with /admin, e.g. /admin/users (and /administrator)
+    ~r/^\/dashboard\// # Matches /dashboard/stats, /dashboard/reports, etc.
+  ]
+```
+
+</PhoenixSpecific>
 
 ### Via Middleware
 
@@ -825,6 +968,26 @@ php artisan inertia:start-ssr
 Ensure `bootstrap/ssr/app.js` is built before starting your Laravel binary, as outside debug mode Laravel checks for the bundle once on startup.
 
 </RustSpecific>
+
+<PhoenixSpecific>
+
+In Phoenix, there is no separate SSR process to deploy, monitor, or restart, since the `Inertia.SSR` worker pool runs inside your application and restarts with each deployment. Node.js must be installed in your production environment, and `NODE_ENV` should be set to `production` so the SSR bundle is cached in memory. If you deploy using a Dockerfile and releases, install Node.js in your runner image.
+
+```dockerfile Phoenix icon="/images/phoenix.svg" Dockerfile
+FROM ${RUNNER_IMAGE}
+
+RUN apt-get update -y && \
+    apt-get install -y libstdc++6 openssl curl libncurses5 locales ca-certificates && \
+    apt-get clean && rm -f /var/lib/apt/lists/*_*
+
+# Install Node.js
+RUN curl -fsSL https://deb.nodesource.com/setup_22.x | bash - && \
+    apt-get install -y nodejs
+
+ENV NODE_ENV="production"
+```
+
+</PhoenixSpecific>
 
 <GoSpecific>
 

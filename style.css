@@ -34,3 +34,26 @@ strong,
 .codeblock-dark div:not(:last-child) {
     color: #fafafa;
 }
+
+/* Mintlify renders image-path code block icons as <img> instead of a tinted mask,
+   so tint the Phoenix icon like the built-in icons in light, dark, hover, and selected states. */
+img.code-block-icon[src$="/images/phoenix.svg"] {
+    object-position: -9999px 0;
+    -webkit-mask: url("/images/phoenix.svg") center / contain no-repeat;
+    mask: url("/images/phoenix.svg") center / contain no-repeat;
+    background-color: rgb(var(--gray-500)) !important;
+}
+
+.dark img.code-block-icon[src$="/images/phoenix.svg"] {
+    background-color: rgb(var(--gray-400)) !important;
+}
+
+[role="tab"][aria-selected="true"] img.code-block-icon[src$="/images/phoenix.svg"],
+.group:hover img.code-block-icon[src$="/images/phoenix.svg"] {
+    background-color: rgb(var(--primary)) !important;
+}
+
+.dark [role="tab"][aria-selected="true"] img.code-block-icon[src$="/images/phoenix.svg"],
+.dark .group:hover img.code-block-icon[src$="/images/phoenix.svg"] {
+    background-color: rgb(var(--primary-light)) !important;
+}

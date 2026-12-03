@@ -115,4 +115,32 @@ class UsersController extends Controller
 }
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+defmodule MyAppWeb.UserController do
+  use MyAppWeb, :controller
+
+  alias MyApp.Accounts.User
+  alias MyApp.Policy
+
+  def index(conn, _params) do
+    current_user = conn.assigns.current_user
+
+    users =
+      Enum.map(MyApp.Accounts.list_users(), fn user ->
+        %{
+          first_name: user.first_name,
+          last_name: user.last_name,
+          email: user.email,
+          can: %{edit_user: Policy.can?(current_user, :edit, user)}
+        }
+      end)
+
+    conn
+    |> assign_prop(:can, %{create_user: Policy.can?(current_user, :create, User)})
+    |> assign_prop(:users, users)
+    |> render_inertia("Users/Index")
+  end
+end
+```
+
 </CodeGroup>

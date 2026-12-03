@@ -25,6 +25,7 @@ import { Head } from '@inertiajs/vue3'
 
 ```jsx React icon="react"
 import { Head } from "@inertiajs/react";
+import { PhoenixSpecific } from "/snippets/phoenix-specific.jsx";
 
 <Head>
   <title>Your page title</title>
@@ -294,6 +295,19 @@ In Laravel PHP, the `<x-inertia::head>` Blade component accepts fallback content
 </head>
 ```
 
+<PhoenixSpecific>
+
+In Phoenix, the `<.inertia_title>` component in your root layout renders `@page_title` as the fallback title. When SSR is active and the rendered page includes a title, the adapter replaces `@page_title` with that title, so the page still has a single `<title>` tag. The `<.inertia_head>` component renders the remaining head elements from the SSR response, but does not accept fallback content. Instead, mark any other default head elements with the [`data-inertia` attribute](#the-data-inertia-attribute).
+
+```heex lib/my_app_web/components/layouts/root.html.heex
+<head>
+  <.inertia_title>{assigns[:page_title] || "My App"}</.inertia_title>
+  <.inertia_head content={@inertia_head} />
+</head>
+```
+
+</PhoenixSpecific>
+
 ### Server-Managed Head
 
 In Laravel Rust and Laravel Go, you can manage document head metadata directly on the server. Your root template renders the head with <RustSpecific>`{{ inertia_head }}`</RustSpecific><GoSpecific>`{{.Head}}`</GoSpecific><PhpSpecific>`{{ inertia_head }}` (Rust) or `{{.Head}}` (Go)</PhpSpecific>, and `createInertiaApp` receives `serverHead: true` so Inertia updates the document head from the server-provided `head` prop on every navigation.
@@ -371,6 +385,15 @@ You may add the `data-inertia` attribute to elements in your root template to ha
     @vite('resources/js/app.js')
     <title>{{ config('app.name') }}</title>
     <meta data-inertia="description" name="description" content="My application description">
+</head>
+```
+
+```heex Phoenix icon="/images/phoenix.svg" lib/my_app_web/components/layouts/root.html.heex
+<head>
+  <script type="module" defer phx-track-static src={~p"/assets/js/app.js"} />
+  <.inertia_title>{assigns[:page_title] || "My App"}</.inertia_title>
+  <.inertia_head content={@inertia_head} />
+  <meta data-inertia="description" name="description" content="My application description" />
 </head>
 ```
 
