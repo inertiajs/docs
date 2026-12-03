@@ -125,6 +125,20 @@ class UserController extends Controller
 }
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+defmodule MyAppWeb.UserController do
+  use MyAppWeb, :controller
+
+  def show(conn, %{"id" => id}) do
+    user = MyApp.Accounts.get_user!(id)
+
+    conn
+    |> assign_prop(:user, user)
+    |> render_inertia("User/Show")
+  end
+end
+```
+
 </CodeGroup>
 
 If you attempt to render a page that does not exist, the response will typically be a blank screen.

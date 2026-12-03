@@ -32,6 +32,7 @@ router.post("/users", {
 
 ```js React icon="react"
 import { router, usePage } from "@inertiajs/react";
+import { PhoenixSpecific } from "/snippets/phoenix-specific.jsx";
 
 const props = usePage().props;
 
@@ -72,9 +73,24 @@ createInertiaApp({
 })
 ```
 
+<PhoenixSpecific>
+
+The Phoenix adapter automatically sets the `XSRF-TOKEN` cookie on every response rendered with `render_inertia`. However, Phoenix's `protect_from_forgery` plug reads the token from the `x-csrf-token` header rather than `X-XSRF-TOKEN`, so you must set the `xsrfHeaderName` option when initializing your Inertia app. Otherwise, non-`GET` requests will fail CSRF verification. The Igniter installer adds this option for you.
+
+```js
+createInertiaApp({
+  http: {
+    xsrfHeaderName: 'x-csrf-token',
+  },
+  // ...
+})
+```
+
+</PhoenixSpecific>
+
 ## Handling Mismatches
 
-When a CSRF token mismatch occurs, your server-side framework will likely return an error response. For example, Laravel returns a `419` error page when CSRF verification fails. Since that isn't a valid Inertia response, the error is shown in a modal.
+When a CSRF token mismatch occurs, your server-side framework will likely return an error response. For example, Laravel returns a `419` error page when CSRF verification fails. Since that isn't a valid Inertia response, the error is shown in a modal.<PhoenixSpecific> In Phoenix, a mismatch raises `Plug.CSRFProtection.InvalidCSRFTokenError`, which is rendered as a `403` error page.</PhoenixSpecific>
 
 <video
   controls
@@ -84,7 +100,7 @@ When a CSRF token mismatch occurs, your server-side framework will likely return
 
 Obviously, this isn't a great user experience. A better way to handle these errors is to return a redirect back to the previous page, along with a flash message that the page expired. This will result in a valid Inertia response with the flash message available as a prop which you can then display to the user. Of course, you'll need to share your [flash messages](/shared-data#flash-messages) with Inertia for this to work.
 
-When using Laravel, you may modify your application's exception handler to automatically redirect the user back to the page they were previously on while flashing a message to the session. To accomplish this, register a <RustSpecific>`respond` callback in `src/app.rs`</RustSpecific><GoSpecific>`Respond` function in `bootstrap/app.go`</GoSpecific><PhpSpecific>`respond` callback in `bootstrap/app.php`</PhpSpecific>.
+When using Laravel, you may modify your application's exception handler to automatically redirect the user back to the page they were previously on while flashing a message to the session. To accomplish this, register a <RustSpecific>`respond` callback in `src/app.rs`</RustSpecific><GoSpecific>`Respond` function in `bootstrap/app.go`</GoSpecific><PhpSpecific>`respond` callback in `bootstrap/app.php`</PhpSpecific><PhoenixSpecific>Laravel's `bootstrap/app.php`. In Phoenix, replace `plug :protect_from_forgery` in your `:browser` pipeline with a function plug that rescues the error and redirects back</PhoenixSpecific>.
 
 <CodeGroup>
 
@@ -150,6 +166,31 @@ use Symfony\Component\HttpFoundation\Response;
         return $response;
     });
 });
+```
+
+```elixir Phoenix icon="/images/phoenix.svg" lib/my_app_web/router.ex
+pipeline :browser do
+  # ...
+  plug :protect_from_forgery_with_redirect
+  # ...
+end
+
+defp protect_from_forgery_with_redirect(conn, opts) do
+  protect_from_forgery(conn, opts)
+rescue
+  Plug.CSRFProtection.InvalidCSRFTokenError ->
+    back =
+      case get_req_header(conn, "referer") do
+        [referer] -> URI.parse(referer).path || "/"
+        _ -> "/"
+      end
+
+    conn
+    |> put_flash(:error, "The page expired, please try again.")
+    |> put_status(303)
+    |> redirect(to: back)
+    |> halt()
+end
 ```
 
 </CodeGroup>

@@ -5,6 +5,7 @@ title: Validation
 import { GoSpecific } from "/snippets/go-specific.jsx";
 import { PhpSpecific } from "/snippets/php-specific.jsx";
 import { RustSpecific } from "/snippets/rust-specific.jsx";
+import { PhoenixSpecific } from "/snippets/phoenix-specific.jsx";
 
 ## How It Works
 
@@ -19,6 +20,26 @@ Finally, since Inertia apps never generate `422` responses, Inertia needs anothe
 ## Sharing Errors
 
 In order for your server-side validation errors to be available client-side, your server-side framework must share them via the `errors` prop. Inertia's first-party Laravel adapter does this automatically<RustSpecific> whenever validation fails via `Valid<T>`, `request.validate::<T>()`, `invalid!`, or `inertia.with_errors(...)`</RustSpecific><GoSpecific> whenever validation fails via `r.Validate[T]()`, `r.ValidateInto(&form)`, or `web.Invalid(...)`</GoSpecific><PhpSpecific> whenever validation fails, such as via `$request->validate()`</PhpSpecific>. For other frameworks, you may need to do this manually. Please refer to your specific server-side adapter documentation for more information.
+
+<PhoenixSpecific>
+
+The Phoenix adapter always includes the `errors` prop, which is an empty object when there are no errors. To share errors, pass an `Ecto.Changeset` (or a flat map of field names to messages) to `assign_errors/2`, then redirect back to the form. The errors are preserved in the session across the redirect, and nested changeset errors are flattened to keys such as `team.name` and `items[1].price`.
+
+```elixir
+def create(conn, params) do
+  case MyApp.Accounts.create_user(params) do
+    {:ok, user} ->
+      redirect(conn, to: ~p"/users/#{user}")
+
+    {:error, changeset} ->
+      conn
+      |> assign_errors(changeset)
+      |> redirect(to: ~p"/users/new")
+  end
+end
+```
+
+</PhoenixSpecific>
 
 ## Displaying Errors
 
@@ -181,6 +202,12 @@ class HandleInertiaRequests extends Middleware
 
 </CodeGroup>
 
+<PhoenixSpecific>
+
+In Phoenix, `assign_errors/2` only sends the first error message for each changeset field, and there is no option to return all of them.
+
+</PhoenixSpecific>
+
 When enabled, each field will contain an array of error strings instead of a single string.
 
 <CodeGroup>
@@ -268,6 +295,12 @@ Specifying an error bag will cause the validation errors to come back from the s
 You may also scope errors to a named bag on the server using `#[validate(form = "createCompany")]` on your input struct or `inertia.with_errors_in("createCompany", errors)`.
 
 </RustSpecific>
+
+<PhoenixSpecific>
+
+In Phoenix, the adapter reads the error bag from the request's `X-Inertia-Error-Bag` header and `assign_errors/2` scopes errors to it automatically, so no server-side changes are needed.
+
+</PhoenixSpecific>
 
 <GoSpecific>
 

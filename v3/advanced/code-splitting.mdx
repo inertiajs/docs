@@ -5,10 +5,17 @@ title: Code Splitting
 import { GoSpecific } from "/snippets/go-specific.jsx"
 import { PhpSpecific } from "/snippets/php-specific.jsx"
 import { RustSpecific } from "/snippets/rust-specific.jsx"
+import { PhoenixSpecific } from "/snippets/phoenix-specific.jsx";
 
 By default, Inertia lazy-loads page components, splitting each page into its own bundle that is loaded on demand. This reduces the initial JavaScript bundle size but requires additional requests when visiting new pages.
 
 You may disable lazy loading to eagerly bundle all pages into a single file. Eager loading eliminates per-page requests but increases the initial bundle size.
+
+<PhoenixSpecific>
+
+In Phoenix, the adapter's esbuild guides ([React](https://hexdocs.pm/inertia/esbuild_react.html), [Vue](https://hexdocs.pm/inertia/esbuild_vue.html), [Svelte](https://hexdocs.pm/inertia/esbuild_svelte.html)) lazy-load pages with a dynamic `import()` in the `resolve` callback and enable esbuild's code splitting, which emits each page as its own chunk. Since code splitting produces ES modules, your root layout should load the bundle with `<script type="module">`.
+
+</PhoenixSpecific>
 
 ## Vite Plugin
 
@@ -60,7 +67,7 @@ resolve: name => {
 
 ## Preloading the Initial Page
 
-On the first visit to your application, the browser must download and execute your main JavaScript bundle before it knows which page component to load. You may avoid this extra round trip by passing the current page component to Vite in your root template (<RustSpecific>`{{ vite(...) }}`</RustSpecific><GoSpecific>`{{vite ...}}`</GoSpecific><PhpSpecific>`@vite`</PhpSpecific>), which preloads the page component and its dependencies alongside your main bundle.
+On the first visit to your application, the browser must download and execute your main JavaScript bundle before it knows which page component to load. You may avoid this extra round trip by passing the current page component to Vite in your root template (<RustSpecific>`{{ vite(...) }}`</RustSpecific><GoSpecific>`{{vite ...}}`</GoSpecific><PhpSpecific>`@vite`</PhpSpecific><PhoenixSpecific>such as Laravel's `@vite`</PhoenixSpecific>), which preloads the page component and its dependencies alongside your main bundle.
 
 <RustSpecific>
 
@@ -98,7 +105,13 @@ On the first visit to your application, the browser must download and execute yo
 
 </PhpSpecific>
 
-<RustSpecific>The `page` variable is available in your root template and contains the [page object](/v3/core-concepts/the-protocol#the-page-object).</RustSpecific><GoSpecific>The `.Component` field is available on the `inertia.Root` value passed to your root template.</GoSpecific><PhpSpecific>The `$page` variable is available in your root template and contains the [page object](/v3/core-concepts/the-protocol#the-page-object).</PhpSpecific>
+<RustSpecific>The `page` variable is available in your root template and contains the [page object](/v3/core-concepts/the-protocol#the-page-object).</RustSpecific><GoSpecific>The `.Component` field is available on the `inertia.Root` value passed to your root template.</GoSpecific><PhpSpecific>The `$page` variable is available in your root template and contains the [page object](/v3/core-concepts/the-protocol#the-page-object).</PhpSpecific><PhoenixSpecific>The `@page` assign is available in your root layout and contains the [page object](/v3/core-concepts/the-protocol#the-page-object).</PhoenixSpecific>
+
+<PhoenixSpecific>
+
+In Phoenix, `@page` is only assigned when the page is rendered on the client, not when it is server-side rendered. The esbuild setup does not preload the initial page component, so its chunk is loaded after your main bundle runs.
+
+</PhoenixSpecific>
 
 ### Link Headers
 

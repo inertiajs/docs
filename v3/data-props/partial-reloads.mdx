@@ -32,6 +32,7 @@ router.visit(url, {
 
 ```js Svelte icon="s"
 import { router } from "@inertiajs/svelte";
+import { PhoenixSpecific } from "/snippets/phoenix-specific.jsx";
 
 router.visit(url, {
   only: ["users"],
@@ -130,7 +131,7 @@ import { inertia, Link } from '@inertiajs/svelte'
 
 ## Lazy Data Evaluation
 
-For partial reloads to be most effective, be sure to also use lazy data evaluation when returning props from your server-side routes or controllers. This can be accomplished by wrapping optional page data in <RustSpecific>`inertia::lazy()`</RustSpecific><GoSpecific>`inertia.Lazy()` (or a `func(context.Context) (T, error)` function)</GoSpecific><PhpSpecific>a closure</PhpSpecific>.
+For partial reloads to be most effective, be sure to also use lazy data evaluation when returning props from your server-side routes or controllers. This can be accomplished by wrapping optional page data in <RustSpecific>`inertia::lazy()`</RustSpecific><GoSpecific>`inertia.Lazy()` (or a `func(context.Context) (T, error)` function)</GoSpecific><PhpSpecific>a closure</PhpSpecific><PhoenixSpecific>an anonymous function</PhoenixSpecific>.
 
 <CodeGroup>
 
@@ -173,11 +174,20 @@ return Inertia::render('Users/Index', [
 ]);
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+def index(conn, _params) do
+  conn
+  |> assign_prop(:users, fn -> MyApp.Accounts.list_users() end)
+  |> assign_prop(:companies, fn -> MyApp.Companies.list_companies() end)
+  |> render_inertia("Users/Index")
+end
+```
+
 </CodeGroup>
 
 When Inertia performs a request, it will determine which data is required and only then will it evaluate the callback. This can significantly increase the performance of pages that contain a lot of optional data.
 
-Additionally, Inertia provides <RustSpecific>`inertia::optional()`</RustSpecific><GoSpecific>`inertia.Optional()`</GoSpecific><PhpSpecific>`Inertia::optional()`</PhpSpecific> to specify that a prop should never be included unless explicitly requested using the `only` option:
+Additionally, Inertia provides <RustSpecific>`inertia::optional()`</RustSpecific><GoSpecific>`inertia.Optional()`</GoSpecific><PhpSpecific>`Inertia::optional()`</PhpSpecific><PhoenixSpecific>`inertia_optional/1`</PhoenixSpecific> to specify that a prop should never be included unless explicitly requested using the `only` option:
 
 <CodeGroup>
 
@@ -199,9 +209,15 @@ return Inertia::render('Users/Index', [
 ]);
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+conn
+|> assign_prop(:users, inertia_optional(fn -> MyApp.Accounts.list_users() end))
+|> render_inertia("Users/Index")
+```
+
 </CodeGroup>
 
-On the inverse, you can use <RustSpecific>`inertia::always()`</RustSpecific><GoSpecific>`inertia.Always()`</GoSpecific><PhpSpecific>`Inertia::always()`</PhpSpecific> to specify that a prop should always be included, even if it has not been explicitly required in a partial reload.
+On the inverse, you can use <RustSpecific>`inertia::always()`</RustSpecific><GoSpecific>`inertia.Always()`</GoSpecific><PhpSpecific>`Inertia::always()`</PhpSpecific><PhoenixSpecific>`inertia_always/1`</PhoenixSpecific> to specify that a prop should always be included, even if it has not been explicitly required in a partial reload.
 
 <CodeGroup>
 
@@ -228,6 +244,12 @@ return Inertia::render('Users/Index', [
 ]);
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+conn
+|> assign_prop(:users, inertia_always(MyApp.Accounts.list_users()))
+|> render_inertia("Users/Index")
+```
+
 </CodeGroup>
 
 Here's a summary of each approach:
@@ -242,6 +264,17 @@ Here's a summary of each approach:
 | <span style={{whiteSpace: 'nowrap'}}>`inertia::always(inertia::lazy(async \|\| User::all().await))`</span> | Always | Always | Always |
 
 </RustSpecific>
+
+<PhoenixSpecific>
+
+| Syntax | Standard Visits | Partial Reloads | Evaluated |
+| :-- | :-- | :-- | :-- |
+| <span style={{whiteSpace: 'nowrap'}}>`list_users()`</span> | Always | Optionally | Always |
+| <span style={{whiteSpace: 'nowrap'}}>`fn -> list_users() end`</span> | Always | Optionally | Only when needed |
+| <span style={{whiteSpace: 'nowrap'}}>`inertia_optional(fn -> list_users() end)`</span> | Never | Optionally | Only when needed |
+| <span style={{whiteSpace: 'nowrap'}}>`inertia_always(fn -> list_users() end)`</span> | Always | Always | Always |
+
+</PhoenixSpecific>
 
 <GoSpecific>
 
@@ -267,7 +300,7 @@ Here's a summary of each approach:
 
 ## Preserving Errors
 
-Since the Laravel adapter shares errors as an always prop (<RustSpecific>`inertia::always()`</RustSpecific><GoSpecific>`inertia.Always()`</GoSpecific><PhpSpecific>`Inertia::always()`</PhpSpecific>), they are included in every response, even partial reloads where no validation runs. This means an empty error bag from the server will overwrite any existing client-side validation errors. You may use the `preserveErrors` option to keep existing errors when the server doesn't return new ones.
+Since the Laravel adapter shares errors as an always prop (<RustSpecific>`inertia::always()`</RustSpecific><GoSpecific>`inertia.Always()`</GoSpecific><PhpSpecific>`Inertia::always()`</PhpSpecific>), they are included in every response, even partial reloads where no validation runs. This means an empty error bag from the server will overwrite any existing client-side validation errors. <PhoenixSpecific>The Phoenix adapter's `assign_errors/2` also assigns errors as an always prop. </PhoenixSpecific>You may use the `preserveErrors` option to keep existing errors when the server doesn't return new ones.
 
 <CodeGroup>
 
@@ -302,7 +335,7 @@ router.reload({
 
 ## Combining with Once Props
 
-You may chain the <RustSpecific>`once()`</RustSpecific><GoSpecific>`Once()`</GoSpecific><PhpSpecific>`once()`</PhpSpecific> modifier onto an optional prop to ensure the data is resolved only once and remembered by the client across subsequent navigations.
+You may chain the <RustSpecific>`once()`</RustSpecific><GoSpecific>`Once()`</GoSpecific><PhpSpecific>`once()`</PhpSpecific> modifier onto an optional prop to ensure the data is resolved only once and remembered by the client across subsequent navigations.<PhoenixSpecific> In Phoenix, wrap the optional prop in `inertia_once/1` instead.</PhoenixSpecific>
 
 <CodeGroup>
 
@@ -322,6 +355,12 @@ return inertia.Render("Users/Index", inertia.Props{
 return Inertia::render('Users/Index', [
     'users' => Inertia::optional(fn () => User::all())->once(),
 ]);
+```
+
+```elixir Phoenix icon="/images/phoenix.svg"
+conn
+|> assign_prop(:users, inertia_once(inertia_optional(fn -> MyApp.Accounts.list_users() end)))
+|> render_inertia("Users/Index")
 ```
 
 </CodeGroup>

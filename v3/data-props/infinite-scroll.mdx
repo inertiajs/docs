@@ -2,11 +2,13 @@
 title: Infinite Scroll
 ---
 
+import { PhoenixSpecific } from "/snippets/phoenix-specific.jsx";
+
 Inertia's infinite scroll feature loads additional pages of content as users scroll, replacing traditional pagination controls. This is great for applications like chat interfaces, social feeds, photo grids, and product listings.
 
 ## Server-Side
 
-To configure your paginated data for infinite scrolling, use <RustSpecific>`inertia::scroll_with()` (or `inertia::scroll()` for an already-fetched paginator)</RustSpecific><GoSpecific>`inertia.Scroll()`</GoSpecific><PhpSpecific>`Inertia::scroll()`</PhpSpecific> when returning your response. This automatically configures the proper merge behavior and normalizes pagination metadata for the front-end component.
+To configure your paginated data for infinite scrolling, use <RustSpecific>`inertia::scroll_with()` (or `inertia::scroll()` for an already-fetched paginator)</RustSpecific><GoSpecific>`inertia.Scroll()`</GoSpecific><PhpSpecific>`Inertia::scroll()`</PhpSpecific><PhoenixSpecific>`inertia_scroll/1`</PhoenixSpecific> when returning your response. This automatically configures the proper merge behavior and normalizes pagination metadata for the front-end component.
 
 <CodeGroup>
 
@@ -54,9 +56,23 @@ Route::get('/users', function () {
 });
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+def index(conn, params) do
+  conn
+  |> assign_prop(:users, inertia_scroll(fn -> MyApp.Repo.paginate(MyApp.Accounts.User, params) end))
+  |> render_inertia("Users/Index")
+end
+```
+
 </CodeGroup>
 
-Scroll props work with Laravel's standard, simple, and cursor paginators (<RustSpecific>`paginate`, `simple_paginate`, and `cursor_paginate`</RustSpecific><GoSpecific>`Paginate`, `SimplePaginate`, and `CursorPaginate`</GoSpecific><PhpSpecific>`paginate`, `simplePaginate`, and `cursorPaginate`</PhpSpecific>)<PhpSpecific>, as well as pagination data wrapped in [Eloquent API resources](https://laravel.com/docs/eloquent-resources)</PhpSpecific>. For more details, check out the [scroll method](#inertia-scroll-method) documentation.
+Scroll props work with Laravel's standard, simple, and cursor paginators (<RustSpecific>`paginate`, `simple_paginate`, and `cursor_paginate`</RustSpecific><GoSpecific>`Paginate`, `SimplePaginate`, and `CursorPaginate`</GoSpecific><PhpSpecific>`paginate`, `simplePaginate`, and `cursorPaginate`</PhpSpecific><PhoenixSpecific>`paginate`, `simplePaginate`, and `cursorPaginate` in Laravel</PhoenixSpecific>)<PhpSpecific>, as well as pagination data wrapped in [Eloquent API resources](https://laravel.com/docs/eloquent-resources)</PhpSpecific>. For more details, check out the [scroll method](#inertia-scroll-method) documentation.
+
+<PhoenixSpecific>
+
+In Phoenix, `inertia_scroll/1` accepts a [Scrivener](https://hex.pm/packages/scrivener) `Scrivener.Page`, a page or offset based [Flop](https://hex.pm/packages/flop) `{records, %Flop.Meta{}}` tuple, or a plain map with the entries under `data` and the pagination metadata under `meta`. Cursor-based Flop pagination requires a custom `:scroll_metadata` function.
+
+</PhoenixSpecific>
 
 ## Client-Side
 
@@ -997,11 +1013,32 @@ Route::get('/dashboard', function () {
 });
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+def dashboard(conn, params) do
+  conn
+  |> assign_prop(:users, inertia_scroll(
+    fn -> MyApp.Repo.paginate(MyApp.Accounts.User, page: params["users"]) end,
+    page_name: "users"
+  ))
+  |> assign_prop(:orders, inertia_scroll(
+    fn -> MyApp.Repo.paginate(MyApp.Orders.Order, page: params["orders"]) end,
+    page_name: "orders"
+  ))
+  |> render_inertia("Dashboard")
+end
+```
+
 </CodeGroup>
 
 Inertia automatically detects the custom page name from each paginator, allowing both scroll containers to maintain independent pagination state. This results in URLs like `?users=2&orders=3` instead of conflicting `?page=` parameters.
 
 For more information about pagination page names, see [Laravel's documentation](https://laravel.com/docs/pagination#multiple-paginator-instances-per-page).
+
+<PhoenixSpecific>
+
+In Phoenix, Scrivener and Flop pages don't carry a page name, so read each page number from its own query parameter and pass the same name to the `:page_name` option, as shown above.
+
+</PhoenixSpecific>
 
 ## Programmatic Access
 
@@ -1085,7 +1122,7 @@ The component exposes the following methods:
 
 ## Inertia::scroll() Method
 
-<RustSpecific>`inertia::scroll()` and `inertia::scroll_with()` provide</RustSpecific><GoSpecific>`inertia.Scroll()` provides</GoSpecific><PhpSpecific>`Inertia::scroll()` provides</PhpSpecific> server-side configuration for infinite scrolling, automatically configuring the proper merge behavior so that new data is appended or prepended to existing content instead of replacing it and normalizing pagination metadata for the front-end component.
+<RustSpecific>`inertia::scroll()` and `inertia::scroll_with()` provide</RustSpecific><GoSpecific>`inertia.Scroll()` provides</GoSpecific><PhpSpecific>`Inertia::scroll()` provides</PhpSpecific><PhoenixSpecific>`inertia_scroll/2` provides</PhoenixSpecific> server-side configuration for infinite scrolling, automatically configuring the proper merge behavior so that new data is appended or prepended to existing content instead of replacing it and normalizing pagination metadata for the front-end component.
 
 <CodeGroup>
 
@@ -1130,9 +1167,20 @@ Inertia::scroll(User::cursorPaginate(20));
 Inertia::scroll(UserResource::collection(User::paginate(20)));
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+# Scrivener pages...
+inertia_scroll(MyApp.Repo.paginate(query, params))
+
+# Flop's {records, meta} tuples...
+inertia_scroll(Flop.run(query, flop_params))
+
+# Lazily evaluate the paginator...
+inertia_scroll(fn -> MyApp.Repo.paginate(query, params) end)
+```
+
 </CodeGroup>
 
-If you don't use Laravel's built-in paginators or use a different wrapper key, you may customize the wrapper key (`data` by default) and provide custom pagination metadata.
+If you don't use Laravel's built-in paginators<PhoenixSpecific> (or, in Phoenix, Scrivener or Flop)</PhoenixSpecific> or use a different wrapper key, you may customize the wrapper key (`data` by default) and provide custom pagination metadata.
 
 <CodeGroup>
 
@@ -1154,9 +1202,19 @@ Inertia::scroll($customPaginatedData, wrapper: 'items');
 Inertia::scroll($data, metadata: $metadataProvider);
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+# Customize the data wrapper key (defaults to "data")...
+inertia_scroll(custom_paginated_data, wrapper: "items")
+
+# Provide custom metadata resolution...
+inertia_scroll(data, scroll_metadata: fn data ->
+  %{page_name: "page", current_page: data.page, previous_page: data.prev, next_page: data.next}
+end)
+```
+
 </CodeGroup>
 
-To integrate a custom pagination type, <RustSpecific>implement the `ProvidesScrollMetadata` trait on your paginated type so `inertia::scroll()` and `inertia::scroll_with()` can read its metadata directly.</RustSpecific><GoSpecific>define a `ScrollMetadata() pagination.ScrollMetadata` method on your paginated type so `inertia.Scroll()` can read its metadata directly.</GoSpecific><PhpSpecific>implement `ProvidesScrollMetadata`. You may pass an instance or callback to the `metadata` argument.</PhpSpecific>
+To integrate a custom pagination type, <RustSpecific>implement the `ProvidesScrollMetadata` trait on your paginated type so `inertia::scroll()` and `inertia::scroll_with()` can read its metadata directly.</RustSpecific><GoSpecific>define a `ScrollMetadata() pagination.ScrollMetadata` method on your paginated type so `inertia.Scroll()` can read its metadata directly.</GoSpecific><PhpSpecific>implement `ProvidesScrollMetadata`. You may pass an instance or callback to the `metadata` argument.</PhpSpecific><PhoenixSpecific>In Phoenix, implement the `Inertia.Paginated` protocol instead. Its `to_scroll/1` function returns the pagination metadata, along with an `:entries` key when the struct contains its own entries.</PhoenixSpecific>
 
 <CodeGroup>
 
@@ -1218,6 +1276,20 @@ class FractalScrollMetadata implements ProvidesScrollMetadata
 }
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+defimpl Inertia.Paginated, for: MyApp.CustomPage do
+  def to_scroll(%{items: items, current_page: page, last_page: last}) do
+    %{
+      entries: items,
+      page_name: "page",
+      current_page: page,
+      previous_page: if(page > 1, do: page - 1),
+      next_page: if(page < last, do: page + 1)
+    }
+  end
+end
+```
+
 </CodeGroup>
 
 You may then pass your custom paginated data to <RustSpecific>`scroll()`</RustSpecific><GoSpecific>`inertia.Scroll()`</GoSpecific><PhpSpecific>`scroll()`</PhpSpecific>:
@@ -1245,6 +1317,12 @@ Inertia::scroll(
     fn() => $this->transformData($data),
     metadata: fn($data) => new FractalScrollMetadata($data)
 );
+```
+
+```elixir Phoenix icon="/images/phoenix.svg"
+conn
+|> assign_prop(:users, inertia_scroll(custom_page, wrapper: "items"))
+|> render_inertia("Users/Index")
 ```
 
 </CodeGroup>
