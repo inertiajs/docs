@@ -116,7 +116,6 @@
                         "group": "Getting Started",
                         "pages": [
                             "v2/getting-started/index",
-                            "v2/getting-started/demo-application",
                             "v2/getting-started/upgrade-guide"
                         ]
                     },
@@ -199,7 +198,6 @@
                         "group": "Getting Started",
                         "pages": [
                             "v1/getting-started/index",
-                            "v1/getting-started/demo-application",
                             "v1/getting-started/upgrade-guide"
                         ]
                     },
