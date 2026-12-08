@@ -12,6 +12,12 @@ Once you have your [server-side framework configured](/v3/installation/server-si
 
 Inertia requires your client-side framework and its corresponding [Vite plugin](https://laravel.com/docs/vite#vue) to be installed and configured. You may skip this section if your application already has these set up.
 
+<PhoenixSpecific>
+
+Phoenix applications bundle their assets with esbuild rather than Vite by default. The Igniter installer (`mix igniter.install inertia --client-framework react`, or `vue` / `svelte`) configures esbuild for you and creates the client-side entry point and a starter page. Since the `@inertiajs/vite` plugin is not used with esbuild, that entry point provides its own `resolve` and `setup` callbacks, as described in [manual setup](#manual-setup). The adapter's [esbuild guides](https://github.com/inertiajs/inertia-phoenix/tree/main/guides/esbuild) walk through the same setup manually for each framework. If you would prefer to use Vite as shown below, you may configure Vite in your Phoenix application instead.
+
+</PhoenixSpecific>
+
 <CodeGroup>
 ```bash Vue icon="vuejs"
 npm install vue @vitejs/plugin-vue
@@ -31,6 +37,7 @@ Then, add the framework plugin to your `vite.config.js` file.
 <CodeGroup>
 ```js Vue icon="vuejs"
 import { defineConfig } from 'vite'
+import { PhoenixSpecific } from "/snippets/phoenix-specific.jsx";
 import laravel from 'laravel-vite-plugin'
 import vue from '@vitejs/plugin-vue'
 
@@ -432,6 +439,28 @@ createInertiaApp({
 
 By default, page components are lazy-loaded, splitting each page into its own bundle. To eagerly bundle all pages into a single file instead, see the [code splitting](/v3/advanced/code-splitting) documentation.
 
+<PhoenixSpecific>
+
+Phoenix's default esbuild pipeline does not support `import.meta.glob`, so resolve pages using a dynamic import instead. Phoenix also expects the CSRF token in the `x-csrf-token` header, so you should set the `xsrfHeaderName` option (see [CSRF protection](/v3/security/csrf-protection)). Here is the React entry point the Igniter installer generates in `assets/js/app.jsx`.
+
+```jsx
+import React from "react";
+import { createInertiaApp } from "@inertiajs/react";
+import { createRoot } from "react-dom/client";
+
+createInertiaApp({
+  resolve: (name) => import(`./pages/${name}.jsx`),
+  setup({ el, App, props }) {
+    createRoot(el).render(<App {...props} />);
+  },
+  http: {
+    xsrfHeaderName: "x-csrf-token",
+  },
+});
+```
+
+</PhoenixSpecific>
+
 <PhpSpecific>
 
 The `laravel-vite-plugin` package also provides a [`resolvePageComponent`](https://laravel.com/docs/vite#inertia) helper that may be used to resolve page components.
@@ -558,6 +587,12 @@ createInertiaApp({
 
 If you change the `id` of the root element, be sure to update it [server-side](/v3/installation/server-side-setup#root-template) as well.
 
+<PhoenixSpecific>
+
+In Phoenix, the root element's `id` is always `app`, so you should keep the default `id` on the client.
+
+</PhoenixSpecific>
+
 ## Content Security Policy
 
 For applications using a [Content Security Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP) that restricts inline styles, you may pass a `nonce` to `createInertiaApp()`. The nonce is applied to the inline styles Inertia injects for the [progress bar](/v3/advanced/progress-indicators) and the [error modal](/v3/advanced/error-handling), allowing them through your CSP.
@@ -568,6 +603,12 @@ createInertiaApp({
   // ...
 });
 ```
+
+<PhoenixSpecific>
+
+The Phoenix adapter can also apply a nonce to the `<script>` tag containing the initial page data. To enable it, set the `csp_nonce_assign_key` configuration value to the `conn` assign that holds your nonce, such as `config :inertia, csp_nonce_assign_key: :csp_nonce`.
+
+</PhoenixSpecific>
 
 ## HTTP Client
 

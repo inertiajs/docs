@@ -5,6 +5,7 @@ title: History Encryption
 import { GoSpecific } from "/snippets/go-specific.jsx";
 import { PhpSpecific } from "/snippets/php-specific.jsx";
 import { RustSpecific } from "/snippets/rust-specific.jsx";
+import { PhoenixSpecific } from "/snippets/phoenix-specific.jsx";
 
 Imagine a scenario where your user is authenticated, browses privileged information on your site, then logs out. If they press the back button, they can still see the privileged information that is stored in the window's history state. This is a security risk. To prevent this, Inertia.js provides a history encryption feature.
 
@@ -22,7 +23,7 @@ History encryption is an opt-in feature. There are several methods for enabling 
 
 ### Global Encryption
 
-If you'd like to enable history encryption globally, <RustSpecific>call `config.encrypt_history(true)` in `HandleInertiaRequests::configure`</RustSpecific><GoSpecific>set `EncryptHistory: true` on `inertia.Middleware` in `bootstrap/app.go`</GoSpecific><PhpSpecific>set the `inertia.history.encrypt` configuration value to `true`</PhpSpecific>.
+If you'd like to enable history encryption globally, <RustSpecific>call `config.encrypt_history(true)` in `HandleInertiaRequests::configure`</RustSpecific><GoSpecific>set `EncryptHistory: true` on `inertia.Middleware` in `bootstrap/app.go`</GoSpecific><PhpSpecific>set the `inertia.history.encrypt` configuration value to `true`</PhpSpecific><PhoenixSpecific>set `history: [encrypt: true]` in your `:inertia` configuration</PhoenixSpecific>.
 
 <CodeGroup>
 
@@ -48,6 +49,11 @@ m.Web.Append(inertia.Middleware{
 'history' => [
     'encrypt' => true,
 ],
+```
+
+```elixir Phoenix icon="/images/phoenix.svg" config/config.exs
+config :inertia,
+  history: [encrypt: true]
 ```
 
 </CodeGroup>
@@ -80,9 +86,21 @@ Inertia::encryptHistory(false);
 
 </PhpSpecific>
 
+<PhoenixSpecific>
+
+You are able to opt out of encryption on specific pages by passing `false` to `encrypt_history/2`.
+
+```elixir Phoenix icon="/images/phoenix.svg"
+conn
+|> encrypt_history(false)
+|> render_inertia("Dashboard")
+```
+
+</PhoenixSpecific>
+
 ### Per-request Encryption
 
-To encrypt the history of an individual request, <RustSpecific>call `inertia::encrypt_history(true)?` or chain `.encrypt_history(true)` onto `inertia::render()`</RustSpecific><GoSpecific>call `inertia.EncryptHistory(r)` before rendering the response</GoSpecific><PhpSpecific>call `Inertia::encryptHistory()` before returning the response</PhpSpecific>.
+To encrypt the history of an individual request, <RustSpecific>call `inertia::encrypt_history(true)?` or chain `.encrypt_history(true)` onto `inertia::render()`</RustSpecific><GoSpecific>call `inertia.EncryptHistory(r)` before rendering the response</GoSpecific><PhpSpecific>call `Inertia::encryptHistory()` before returning the response</PhpSpecific><PhoenixSpecific>pipe the `conn` through `encrypt_history/1` before rendering the response</PhoenixSpecific>.
 
 <CodeGroup>
 
@@ -100,6 +118,13 @@ return inertia.Render("Billing/Invoices", inertia.Props{"invoices": invoices})
 Inertia::encryptHistory();
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+conn
+|> encrypt_history()
+|> assign_prop(:invoices, invoices)
+|> render_inertia("Billing/Invoices")
+```
+
 </CodeGroup>
 
 ### Encrypt Middleware
@@ -109,6 +134,22 @@ Inertia::encryptHistory();
 In Laravel Rust, you can enable history encryption globally in `HandleInertiaRequests::configure` and opt out on specific pages with `.encrypt_history(false)`, or enable it per-request with `.encrypt_history(true)`.
 
 </RustSpecific>
+
+<PhoenixSpecific>
+
+In Phoenix, you may encrypt every action in a controller by using `encrypt_history/2` as a function plug.
+
+```elixir
+defmodule MyAppWeb.BillingController do
+  use MyAppWeb, :controller
+
+  plug :encrypt_history, true
+
+  # ...
+end
+```
+
+</PhoenixSpecific>
 
 <GoSpecific>
 
@@ -134,7 +175,7 @@ Route::middleware(['inertia::encrypt'])->get('/', function() {
 
 ## Clearing History
 
-To clear the history state, call <RustSpecific>`inertia::clear_history()?`</RustSpecific><GoSpecific>`inertia.ClearHistory(r)`</GoSpecific><PhpSpecific>`Inertia::clearHistory()`</PhpSpecific> before returning the response.
+To clear the history state, call <RustSpecific>`inertia::clear_history()?`</RustSpecific><GoSpecific>`inertia.ClearHistory(r)`</GoSpecific><PhpSpecific>`Inertia::clearHistory()`</PhpSpecific><PhoenixSpecific>`clear_history/1`</PhoenixSpecific> before returning the response.
 
 <CodeGroup>
 
@@ -166,6 +207,14 @@ func Logout(r *web.Request) *web.Response {
 
 ```php Laravel PHP icon="php"
 Inertia::clearHistory();
+```
+
+```elixir Phoenix icon="/images/phoenix.svg"
+def logout(conn, _params) do
+  conn
+  |> clear_history()
+  |> redirect(to: ~p"/")
+end
 ```
 
 </CodeGroup>

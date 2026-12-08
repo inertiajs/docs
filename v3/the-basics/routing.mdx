@@ -2,13 +2,15 @@
 title: Routing
 ---
 
+import { PhoenixSpecific } from "/snippets/phoenix-specific.jsx";
+
 ## Defining Routes
 
 When using Inertia, all of your application's routes are defined server-side. This means that you don't need Vue Router or React Router. Instead, you can simply define Laravel routes and return [Inertia responses](/v3/the-basics/responses) from those routes.
 
 ## Shorthand Routes
 
-If you have a [page](/v3/the-basics/pages) that doesn't need a corresponding controller method or handler, like an "FAQ" or "about" page, you can route directly to a component via <RustSpecific>`route.inertia()`</RustSpecific><GoSpecific>`route.Inertia()`</GoSpecific><PhpSpecific>`Route::inertia()`</PhpSpecific>.
+If you have a [page](/v3/the-basics/pages) that doesn't need a corresponding controller method or handler, like an "FAQ" or "about" page, you can route directly to a component via <RustSpecific>`route.inertia()`</RustSpecific><GoSpecific>`route.Inertia()`</GoSpecific><PhpSpecific>`Route::inertia()`</PhpSpecific><PhoenixSpecific>a one-line controller action in Phoenix</PhoenixSpecific>.
 
 <CodeGroup>
 
@@ -35,6 +37,14 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 ```php Laravel PHP icon="php"
 Route::inertia('/about', 'About');
+```
+
+```elixir Phoenix icon="/images/phoenix.svg"
+# lib/my_app_web/router.ex
+get "/about", PageController, :about
+
+# lib/my_app_web/controllers/page_controller.ex
+def about(conn, _params), do: render_inertia(conn, "About")
 ```
 
 </CodeGroup>
@@ -138,6 +148,29 @@ class UsersController extends Controller
 }
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+defmodule MyAppWeb.UserController do
+  use MyAppWeb, :controller
+
+  def index(conn, _params) do
+    users =
+      Enum.map(MyApp.Accounts.list_users(), fn user ->
+        %{
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          edit_url: ~p"/users/#{user}/edit"
+        }
+      end)
+
+    conn
+    |> assign_prop(:users, users)
+    |> assign_prop(:create_url, ~p"/users/new")
+    |> render_inertia("Users/Index")
+  end
+end
+```
+
 </CodeGroup>
 
 When using Laravel PHP, you also have several options to make your server-side routes available to your client-side code:
@@ -197,6 +230,12 @@ class HandleInertiaRequests extends Middleware
 ```
 
 </CodeGroup>
+
+<PhoenixSpecific>
+
+In Phoenix, the page URL is always built from `conn.request_path` and the request's query string, and cannot be customized.
+
+</PhoenixSpecific>
 
 <PhpSpecific>
 

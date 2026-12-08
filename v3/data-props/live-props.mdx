@@ -2,13 +2,23 @@
 title: Live Props
 ---
 
+import { PhoenixSpecific } from "/snippets/phoenix-specific.jsx";
+
 Sometimes you may wish to keep a prop in sync with your server without any user interaction. Live props listen for your broadcast events and refresh the props those events affect, making them ideal for order statuses, unread counts, or dashboard metrics.
 
 Live props are refreshed using [partial reloads](/v3/data-props/partial-reloads), so the client receives whatever your controller returns at that moment. Events may also [carry the new values](#broadcasting-values) themselves.
 
+<PhoenixSpecific>
+
+<Note>
+  The Phoenix adapter does not yet support live props. The rest of this page describes the Laravel adapters.
+</Note>
+
+</PhoenixSpecific>
+
 ## Creating Live Props
 
-To create a live prop, <RustSpecific>chain `.live(inertia::on(&event)?)` onto a prop</RustSpecific><GoSpecific>use `inertia.Live()` or chain `.Live(event)` onto a prop</GoSpecific><PhpSpecific>use `Inertia::live()`</PhpSpecific>, passing the broadcast event that should refresh it.
+To create a live prop, <RustSpecific>chain `.live(inertia::on(&event)?)` onto a prop</RustSpecific><GoSpecific>use `inertia.Live()` or chain `.Live(event)` onto a prop</GoSpecific><PhpSpecific>use `Inertia::live()`</PhpSpecific><PhoenixSpecific>use `Inertia::live()`</PhoenixSpecific>, passing the broadcast event that should refresh it.
 
 <CodeGroup>
 
@@ -65,7 +75,7 @@ return Inertia::render('Orders/Show', [
 
 </CodeGroup>
 
-Inertia reads the channels from the event's <RustSpecific>`broadcast_on()`</RustSpecific><GoSpecific>`BroadcastOn()`</GoSpecific><PhpSpecific>`broadcastOn()`</PhpSpecific> method, and the client reloads the `order` prop whenever the event is broadcast.
+Inertia reads the channels from the event's <RustSpecific>`broadcast_on()`</RustSpecific><GoSpecific>`BroadcastOn()`</GoSpecific><PhpSpecific>`broadcastOn()`</PhpSpecific><PhoenixSpecific>`broadcastOn()`</PhoenixSpecific> method, and the client reloads the `order` prop whenever the event is broadcast.
 
 Live props may be combined with [deferred](/v3/data-props/deferred-props), [once](/v3/data-props/once-props), [optional](/v3/data-props/partial-reloads#lazy-data-evaluation), and always props. An optional live prop is only refreshed after the page has loaded it. [Merge props](/v3/data-props/merging-props) may not be live.
 
@@ -217,7 +227,7 @@ createInertiaApp({
 
 ## Listening for Multiple Events
 
-You may listen for more than one event to refresh a prop by <RustSpecific>chaining `.live(...)` once for each event</RustSpecific><GoSpecific>passing each event to `.Live(...)`</GoSpecific><PhpSpecific>passing an array of events to `on:`</PhpSpecific>. Each event uses its own channels.
+You may listen for more than one event to refresh a prop by <RustSpecific>chaining `.live(...)` once for each event</RustSpecific><GoSpecific>passing each event to `.Live(...)`</GoSpecific><PhpSpecific>passing an array of events to `on:`</PhpSpecific><PhoenixSpecific>passing an array of events to `on:`</PhoenixSpecific>. Each event uses its own channels.
 
 <CodeGroup>
 
@@ -255,7 +265,7 @@ Props listening for the same event are refreshed together in a single request.
 
 ## Channels
 
-Live props listen on every channel your event [broadcasts on](https://laravel.com/docs/broadcasting#defining-broadcast-events). An event broadcasting on both `orders.1` and `orders` therefore refreshes the prop whenever any order changes. You may specify a single channel instead using <RustSpecific>`inertia::on_channel::<Event>(channel)`</RustSpecific><GoSpecific>`.LiveOn(channel, events...)`</GoSpecific><PhpSpecific>the `channel` argument</PhpSpecific>.
+Live props listen on every channel your event [broadcasts on](https://laravel.com/docs/broadcasting#defining-broadcast-events). An event broadcasting on both `orders.1` and `orders` therefore refreshes the prop whenever any order changes. You may specify a single channel instead using <RustSpecific>`inertia::on_channel::<Event>(channel)`</RustSpecific><GoSpecific>`.LiveOn(channel, events...)`</GoSpecific><PhpSpecific>the `channel` argument</PhpSpecific><PhoenixSpecific>the `channel` argument</PhoenixSpecific>.
 
 <CodeGroup>
 
@@ -355,7 +365,7 @@ Inertia::live($value, on: $event, channel: $channel);
 
 </CodeGroup>
 
-Channels returned from <RustSpecific>`broadcast_on()`</RustSpecific><GoSpecific>`BroadcastOn()`</GoSpecific><PhpSpecific>`broadcastOn()`</PhpSpecific> follow the same rules, so wrap non-public channel names in the appropriate channel type.
+Channels returned from <RustSpecific>`broadcast_on()`</RustSpecific><GoSpecific>`BroadcastOn()`</GoSpecific><PhpSpecific>`broadcastOn()`</PhpSpecific><PhoenixSpecific>`broadcastOn()`</PhoenixSpecific> follow the same rules, so wrap non-public channel names in the appropriate channel type.
 
 <CodeGroup>
 
@@ -395,7 +405,7 @@ public function broadcastOn(): array
 
 </CodeGroup>
 
-Private, presence, and encrypted private channels are [authorized](https://laravel.com/docs/broadcasting#authorizing-channels) through your channel routes (<RustSpecific>`src/routes/channels.rs`</RustSpecific><GoSpecific>`routes/channels.go`</GoSpecific><PhpSpecific>`channels.php`</PhpSpecific>) as usual.
+Private, presence, and encrypted private channels are [authorized](https://laravel.com/docs/broadcasting#authorizing-channels) through your channel routes (<RustSpecific>`src/routes/channels.rs`</RustSpecific><GoSpecific>`routes/channels.go`</GoSpecific><PhpSpecific>`channels.php`</PhpSpecific><PhoenixSpecific>`channels.php`</PhoenixSpecific>) as usual.
 
 ## Throttling
 
@@ -473,7 +483,7 @@ Refreshes pause while the browser tab is hidden and resume when the user returns
 
 ## Broadcasting Values
 
-By default, every listening page requests the new value from the server, so a dashboard open in a thousand tabs turns one event into a thousand requests. To avoid these requests, the event may broadcast the values itself using <RustSpecific>`Broadcast::broadcast_props()`</RustSpecific><GoSpecific>a `BroadcastProps()` method on the event</GoSpecific><PhpSpecific>`Inertia::broadcastProps()`</PhpSpecific>.
+By default, every listening page requests the new value from the server, so a dashboard open in a thousand tabs turns one event into a thousand requests. To avoid these requests, the event may broadcast the values itself using <RustSpecific>`Broadcast::broadcast_props()`</RustSpecific><GoSpecific>a `BroadcastProps()` method on the event</GoSpecific><PhpSpecific>`Inertia::broadcastProps()`</PhpSpecific><PhoenixSpecific>`Inertia::broadcastProps()`</PhoenixSpecific>.
 
 <CodeGroup>
 
@@ -547,7 +557,7 @@ class OrderUpdated implements ShouldBroadcast
 
 </CodeGroup>
 
-Inertia writes these values into the page without making a request. Keys are prop names. <RustSpecific>Return a JSON object keyed by prop name.</RustSpecific><GoSpecific>Return a value that encodes as a JSON object keyed by prop name.</GoSpecific><PhpSpecific>Values are resolved like page props, supporting resources, `Arrayable` objects, and closures, but not prop types such as `Inertia::optional()`.</PhpSpecific>
+Inertia writes these values into the page without making a request. Keys are prop names. <RustSpecific>Return a JSON object keyed by prop name.</RustSpecific><GoSpecific>Return a value that encodes as a JSON object keyed by prop name.</GoSpecific><PhpSpecific>Values are resolved like page props, supporting resources, `Arrayable` objects, and closures, but not prop types such as `Inertia::optional()`.</PhpSpecific><PhoenixSpecific>Values are resolved like page props, supporting resources, `Arrayable` objects, and closures, but not prop types such as `Inertia::optional()`.</PhoenixSpecific>
 
 Props that don't listen for the event ignore its values, and props the event carries no value for are reloaded as usual. A prop that is already being reloaded also ignores the value, since that request may return newer data.
 
@@ -618,7 +628,7 @@ router.on("live", (event) => {
 
 ## Skipping the Current Connection
 
-Inertia sends the socket ID as an `X-Socket-Id` header on same-origin requests, so the user who triggers a broadcast using <RustSpecific>`to_others()`</RustSpecific><GoSpecific>`broadcast.ToOthers(r)`</GoSpecific><PhpSpecific>`toOthers()`</PhpSpecific> doesn't receive it.
+Inertia sends the socket ID as an `X-Socket-Id` header on same-origin requests, so the user who triggers a broadcast using <RustSpecific>`to_others()`</RustSpecific><GoSpecific>`broadcast.ToOthers(r)`</GoSpecific><PhpSpecific>`toOthers()`</PhpSpecific><PhoenixSpecific>`toOthers()`</PhoenixSpecific> doesn't receive it.
 
 <CodeGroup>
 

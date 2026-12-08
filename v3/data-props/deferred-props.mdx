@@ -2,11 +2,13 @@
 title: Deferred Props
 ---
 
+import { PhoenixSpecific } from "/snippets/phoenix-specific.jsx";
+
 Inertia's deferred props feature allows you to defer the loading of certain page data until after the initial page render. This can be useful for improving the perceived performance of your app by allowing the initial page render to happen as quickly as possible.
 
 ## Server-Side
 
-To defer a prop, you can use <RustSpecific>`inertia::defer()`</RustSpecific><GoSpecific>`inertia.Defer()`</GoSpecific><PhpSpecific>`Inertia::defer()`</PhpSpecific> when returning your response. This receives a callback that returns the prop data. The callback will be executed in a separate request after the initial page render.
+To defer a prop, you can use <RustSpecific>`inertia::defer()`</RustSpecific><GoSpecific>`inertia.Defer()`</GoSpecific><PhpSpecific>`Inertia::defer()`</PhpSpecific><PhoenixSpecific>`inertia_defer/1`</PhoenixSpecific> when returning your response. This receives a callback that returns the prop data. The callback will be executed in a separate request after the initial page render.
 
 <CodeGroup>
 
@@ -67,11 +69,21 @@ Route::get('/users', function () {
 });
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+def index(conn, _params) do
+  conn
+  |> assign_prop(:users, MyApp.Accounts.list_users())
+  |> assign_prop(:roles, MyApp.Accounts.list_roles())
+  |> assign_prop(:permissions, inertia_defer(fn -> MyApp.Accounts.list_permissions() end))
+  |> render_inertia("Users/Index")
+end
+```
+
 </CodeGroup>
 
 ### Grouping Requests
 
-By default, all deferred props are fetched in a single request after the initial page is rendered. However, you may fetch props in parallel by grouping them. <RustSpecific>Chain `.group(...)` onto `inertia::defer()`.</RustSpecific><GoSpecific>Pass the group name as the second argument to `inertia.Defer()`.</GoSpecific><PhpSpecific>Pass the group name as the second argument to `Inertia::defer()`.</PhpSpecific>
+By default, all deferred props are fetched in a single request after the initial page is rendered. However, you may fetch props in parallel by grouping them. <RustSpecific>Chain `.group(...)` onto `inertia::defer()`.</RustSpecific><GoSpecific>Pass the group name as the second argument to `inertia.Defer()`.</GoSpecific><PhpSpecific>Pass the group name as the second argument to `Inertia::defer()`.</PhpSpecific><PhoenixSpecific>Pass the group name as the second argument to `inertia_defer/2`.</PhoenixSpecific>
 
 <CodeGroup>
 
@@ -139,6 +151,19 @@ Route::get('/users', function () {
         'tasks' => Inertia::defer(fn () => Task::all(), 'attributes'),
     ]);
 });
+```
+
+```elixir Phoenix icon="/images/phoenix.svg"
+def index(conn, _params) do
+  conn
+  |> assign_prop(:users, MyApp.Accounts.list_users())
+  |> assign_prop(:roles, MyApp.Accounts.list_roles())
+  |> assign_prop(:permissions, inertia_defer(fn -> MyApp.Accounts.list_permissions() end))
+  |> assign_prop(:teams, inertia_defer(fn -> MyApp.Teams.list_teams() end, "attributes"))
+  |> assign_prop(:projects, inertia_defer(fn -> MyApp.Projects.list_projects() end, "attributes"))
+  |> assign_prop(:tasks, inertia_defer(fn -> MyApp.Tasks.list_tasks() end, "attributes"))
+  |> render_inertia("Users/Index")
+end
 ```
 
 </CodeGroup>
@@ -317,7 +342,7 @@ The `reloading` prop is `false` on the initial load and becomes `true` whenever 
 
 ## Error Handling
 
-By default, errors raised while resolving a deferred prop result in an error response. You may instruct Inertia to rescue these errors by <RustSpecific>chaining `.rescue()` onto `inertia::defer()`</RustSpecific><GoSpecific>chaining `.Rescue()` onto `inertia.Defer()`</GoSpecific><PhpSpecific>passing `rescue: true` to `Inertia::defer()`</PhpSpecific>.
+By default, errors raised while resolving a deferred prop result in an error response. You may instruct Inertia to rescue these errors by <RustSpecific>chaining `.rescue()` onto `inertia::defer()`</RustSpecific><GoSpecific>chaining `.Rescue()` onto `inertia.Defer()`</GoSpecific><PhpSpecific>passing `rescue: true` to `Inertia::defer()`</PhpSpecific><PhoenixSpecific>passing `on_error: :ignore` to `inertia_defer/2`</PhoenixSpecific>.
 
 <CodeGroup>
 
@@ -359,9 +384,23 @@ Route::get('/users', function () {
 });
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+def index(conn, _params) do
+  conn
+  |> assign_prop(:permissions, inertia_defer(fn -> MyApp.Accounts.list_permissions() end, on_error: :ignore))
+  |> render_inertia("Users/Index")
+end
+```
+
 </CodeGroup>
 
 When a deferred prop is rescued, it is omitted from the response and the error is reported via Laravel's error handler.
+
+<PhoenixSpecific>
+
+In Phoenix, rescued failures are logged and emit a `[:inertia, :deferred_prop, :rescue]` telemetry event. To combine a group with `on_error`, use `inertia_defer/3`, for example `inertia_defer(fn -> ... end, "attributes", on_error: :ignore)`.
+
+</PhoenixSpecific>
 
 On the client side, you may provide a `rescue` slot to the `Deferred` component to render a fallback UI when a prop fails to load.
 
@@ -442,7 +481,7 @@ The rescue state is preserved until you explicitly reload the rescued prop. The 
 
 ## Combining with Once Props
 
-You may chain the <RustSpecific>`once()`</RustSpecific><GoSpecific>`Once()`</GoSpecific><PhpSpecific>`once()`</PhpSpecific> modifier onto a deferred prop to ensure the data is resolved only once and remembered by the client across subsequent navigations.
+You may chain the <RustSpecific>`once()`</RustSpecific><GoSpecific>`Once()`</GoSpecific><PhpSpecific>`once()`</PhpSpecific> modifier onto a deferred prop to ensure the data is resolved only once and remembered by the client across subsequent navigations.<PhoenixSpecific> In Phoenix, wrap the deferred prop in `inertia_once/1` instead.</PhoenixSpecific>
 
 <CodeGroup>
 
@@ -462,6 +501,12 @@ return inertia.Render("Dashboard", inertia.Props{
 return Inertia::render('Dashboard', [
     'stats' => Inertia::defer(fn () => Stats::generate())->once(),
 ]);
+```
+
+```elixir Phoenix icon="/images/phoenix.svg"
+conn
+|> assign_prop(:stats, inertia_once(inertia_defer(fn -> MyApp.Stats.generate() end)))
+|> render_inertia("Dashboard")
 ```
 
 </CodeGroup>
