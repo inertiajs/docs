@@ -34,6 +34,7 @@ import { Form } from "@inertiajs/vue3";
 
 ```jsx React icon="react"
 import { Form } from "@inertiajs/react";
+import { PhoenixSpecific } from "/snippets/phoenix-specific.jsx";
 
 export default () => (
   <Form action="/users" method="post">
@@ -1088,6 +1089,12 @@ The `<Form>` component includes built-in support for [Laravel Precognition](http
   details.
 </Note>
 
+<PhoenixSpecific>
+
+The Phoenix adapter does not yet support Precognition.
+
+</PhoenixSpecific>
+
 Once your server is configured, call `validate()` with a field name to trigger validation for that field. The `invalid()` helper checks if a field has validation errors, while `validating` indicates when a request is in progress.
 
 <CodeGroup>
@@ -1696,7 +1703,7 @@ const { progress } = useForm({ ... })
 
 ### Form Errors
 
-If there are form validation errors, they are available via the `errors` property. When building Laravel-powered Inertia applications, form errors are automatically populated when validation fails<RustSpecific>, such as when validating with `Valid<T>`, `request.validate::<T>()`, or `invalid!`</RustSpecific><GoSpecific>, such as when validating with `r.Validate[T]()` or returning `web.Invalid(...)`</GoSpecific><PhpSpecific>, such as when throwing a `ValidationException` via `$request->validate()`</PhpSpecific>.
+If there are form validation errors, they are available via the `errors` property. When building Laravel-powered Inertia applications, form errors are automatically populated when validation fails<RustSpecific>, such as when validating with `Valid<T>`, `request.validate::<T>()`, or `invalid!`</RustSpecific><GoSpecific>, such as when validating with `r.Validate[T]()` or returning `web.Invalid(...)`</GoSpecific><PhpSpecific>, such as when throwing a `ValidationException` via `$request->validate()`</PhpSpecific>.<PhoenixSpecific> In Phoenix, pass a failed changeset to `assign_errors/2` before redirecting back to the form.</PhoenixSpecific>
 
 <CodeGroup>
 
@@ -2094,6 +2101,12 @@ Just like the `<Form>` component, the `useForm` helper supports [Precognition](#
   page](/v3/core-concepts/the-protocol#request-headers) for implementation
   details.
 </Note>
+
+<PhoenixSpecific>
+
+The Phoenix adapter does not yet support Precognition.
+
+</PhoenixSpecific>
 
 <CodeGroup>
 
@@ -2497,6 +2510,30 @@ class UsersController extends Controller
         return to_route('users.index');
     }
 }
+```
+
+```elixir Phoenix icon="/images/phoenix.svg"
+defmodule MyAppWeb.UserController do
+  use MyAppWeb, :controller
+
+  def index(conn, _params) do
+    conn
+    |> assign_prop(:users, Enum.map(MyApp.Accounts.list_users(), &Map.take(&1, [:id, :name, :email])))
+    |> render_inertia("Users/Index")
+  end
+
+  def create(conn, params) do
+    case MyApp.Accounts.create_user(params) do
+      {:ok, _user} ->
+        redirect(conn, to: ~p"/users")
+
+      {:error, changeset} ->
+        conn
+        |> assign_errors(changeset)
+        |> redirect(to: ~p"/users/new")
+    end
+  end
+end
 ```
 
 </CodeGroup>

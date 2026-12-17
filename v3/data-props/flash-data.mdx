@@ -2,11 +2,13 @@
 title: Flash Data
 ---
 
+import { PhoenixSpecific } from "/snippets/phoenix-specific.jsx";
+
 Flash data lets you send one-time data to your front end that won't reappear when users navigate through browser history. Unlike regular props, flash data isn't persisted in history state, making it ideal for success messages, newly created IDs, or other temporary values.
 
 ## Flashing Data
 
-You may flash data using <RustSpecific>`inertia::flash()`</RustSpecific><GoSpecific>`inertia.Flash()`</GoSpecific><PhpSpecific>`Inertia::flash()`</PhpSpecific>.
+You may flash data using <RustSpecific>`inertia::flash()`</RustSpecific><GoSpecific>`inertia.Flash()`</GoSpecific><PhpSpecific>`Inertia::flash()`</PhpSpecific><PhoenixSpecific>Phoenix's `put_flash/3`, which the adapter adds to the page object automatically</PhoenixSpecific>.
 
 <CodeGroup>
 
@@ -73,11 +75,28 @@ public function store(Request $request)
 }
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+def create(conn, %{"user" => user_params}) do
+  {:ok, user} = MyApp.Accounts.create_user(user_params)
+
+  conn
+  |> put_flash(:message, "User created successfully!")
+  |> put_flash("newUserId", user.id)
+  |> redirect(to: ~p"/users")
+end
+```
+
 </CodeGroup>
+
+<PhoenixSpecific>
+
+In Phoenix, flash keys are sent to the client as strings and are not affected by `camelize_props/1`.
+
+</PhoenixSpecific>
 
 <RustSpecific>
 
-Chaining with `back()` is also supported.
+Chaining with `back()` is also supported.<PhoenixSpecific> In Phoenix, use `redirect/2` as shown above.</PhoenixSpecific>
 
 ```rust Laravel Rust icon="rust"
 use laravel::inertia::{HttpResponse, Inertia};
@@ -101,7 +120,7 @@ return Inertia::flash('newUserId', $user->id)->back();
 
 </PhpSpecific>
 
-<RustSpecific>You may also chain `flash()` onto `render()`, or vice versa.</RustSpecific><GoSpecific>To flash data onto a page you are rendering directly, call `inertia.Flash()` before `inertia.Render()`.</GoSpecific><PhpSpecific>You may also chain `flash()` onto `render()`, or vice versa.</PhpSpecific>
+<RustSpecific>You may also chain `flash()` onto `render()`, or vice versa.</RustSpecific><GoSpecific>To flash data onto a page you are rendering directly, call `inertia.Flash()` before `inertia.Render()`.</GoSpecific><PhpSpecific>You may also chain `flash()` onto `render()`, or vice versa.</PhpSpecific><PhoenixSpecific>To flash data onto a page you are rendering directly, call `put_flash/3` before `render_inertia/2`.</PhoenixSpecific>
 
 <CodeGroup>
 
@@ -131,6 +150,13 @@ return Inertia::render('Projects/Index', [
 
 return Inertia::flash('highlight', $project->id)
     ->render('Projects/Index', ['projects' => $projects]);
+```
+
+```elixir Phoenix icon="/images/phoenix.svg"
+conn
+|> put_flash(:highlight, project.id)
+|> assign_prop(:projects, projects)
+|> render_inertia("Projects/Index")
 ```
 
 </CodeGroup>

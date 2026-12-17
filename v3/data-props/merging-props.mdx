@@ -2,13 +2,15 @@
 title: Merging Props
 ---
 
+import { PhoenixSpecific } from "/snippets/phoenix-specific.jsx";
+
 Inertia overwrites props with the same name when reloading a page. However, you may need to merge new data with existing data instead. For example, when implementing a "load more" button for paginated results. The [Infinite scroll](/v3/data-props/infinite-scroll) component uses prop merging under the hood.
 
 Prop merging only works during [partial reloads](/v3/data-props/partial-reloads). Full page visits will always replace props entirely, even if you've marked them for merging.
 
 ## Merge Methods
 
-To merge a prop instead of overwriting it, you may use <RustSpecific>`inertia::merge()`</RustSpecific><GoSpecific>`inertia.Merge()`</GoSpecific><PhpSpecific>`Inertia::merge()`</PhpSpecific> when returning your response.
+To merge a prop instead of overwriting it, you may use <RustSpecific>`inertia::merge()`</RustSpecific><GoSpecific>`inertia.Merge()`</GoSpecific><PhpSpecific>`Inertia::merge()`</PhpSpecific><PhoenixSpecific>`inertia_merge/1`</PhoenixSpecific> when returning your response.
 
 <CodeGroup>
 
@@ -78,9 +80,23 @@ Route::get('/items', function () {
 });
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+def index(conn, params) do
+  all_tags = ~w(Phoenix React Vue Tailwind Inertia Elixir JavaScript TypeScript Docker Vite)
+
+  page = String.to_integer(params["page"] || "1")
+  per_page = 5
+  tags = Enum.slice(all_tags, (page - 1) * per_page, per_page)
+
+  conn
+  |> assign_prop(:tags, inertia_merge(tags))
+  |> render_inertia("Tags/Index")
+end
+```
+
 </CodeGroup>
 
-By default, merging appends new items to existing arrays at the root level. You may change this behavior to prepend items instead.
+By default, merging appends new items to existing arrays at the root level. You may change this behavior to prepend items instead.<PhoenixSpecific> In Phoenix, use `inertia_prepend/1` instead of `inertia_merge/1`.</PhoenixSpecific>
 
 <CodeGroup>
 
@@ -108,9 +124,17 @@ Inertia::merge($items);
 Inertia::merge($items)->prepend();
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+# Append at root level (default)...
+inertia_merge(items)
+
+# Prepend at root level...
+inertia_prepend(items)
+```
+
 </CodeGroup>
 
-For more precise control, you can target specific nested properties for merging while replacing the rest of the object by passing the property path to <RustSpecific>`append_at()` or `prepend_at()`</RustSpecific><GoSpecific>`AppendAt()` or `PrependAt()`</GoSpecific><PhpSpecific>`append()` or `prepend()`</PhpSpecific>.
+For more precise control, you can target specific nested properties for merging while replacing the rest of the object by passing the property path to <RustSpecific>`append_at()` or `prepend_at()`</RustSpecific><GoSpecific>`AppendAt()` or `PrependAt()`</GoSpecific><PhpSpecific>`append()` or `prepend()`</PhpSpecific><PhoenixSpecific>`append()` or `prepend()` in Laravel. In Phoenix, wrap the nested value itself in `inertia_merge/1` or `inertia_prepend/1` instead</PhoenixSpecific>.
 
 <CodeGroup>
 
@@ -140,6 +164,14 @@ Inertia::merge(User::paginate())->append('data');
 
 // Prepend to the 'messages' array...
 Inertia::merge($chatData)->prepend('messages');
+```
+
+```elixir Phoenix icon="/images/phoenix.svg"
+# Only append to the "data" list, replace everything else...
+assign_prop(conn, :users, %{data: inertia_merge(page.entries), meta: %{total: page.total_entries}})
+
+# Prepend to the "messages" list...
+assign_prop(conn, :chat, %{chat_data | messages: inertia_prepend(chat_data.messages)})
 ```
 
 </CodeGroup>
@@ -180,13 +212,28 @@ Inertia::merge($dashboardData)
     ->append(['notifications', 'activities']);
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+assign_prop(conn, :forum, %{
+  forum_data
+  | posts: inertia_merge(forum_data.posts),
+    announcements: inertia_prepend(forum_data.announcements)
+})
+
+# Target multiple properties...
+assign_prop(conn, :dashboard, %{
+  dashboard_data
+  | notifications: inertia_merge(dashboard_data.notifications),
+    activities: inertia_merge(dashboard_data.activities)
+})
+```
+
 </CodeGroup>
 
 On the client side, Inertia handles all the merging automatically according to your server-side configuration.
 
 ## Matching Items
 
-When merging arrays, you may match existing items by a specific field and update them instead of appending duplicates by <RustSpecific>chaining `.match_on(...)` with the nested path to the key</RustSpecific><GoSpecific>chaining `.MatchOn(...)` with the nested path to the key</GoSpecific><PhpSpecific>passing `matchOn` to `append()`</PhpSpecific>.
+When merging arrays, you may match existing items by a specific field and update them instead of appending duplicates by <RustSpecific>chaining `.match_on(...)` with the nested path to the key</RustSpecific><GoSpecific>chaining `.MatchOn(...)` with the nested path to the key</GoSpecific><PhpSpecific>passing `matchOn` to `append()`</PhpSpecific><PhoenixSpecific>passing the `:match_on` option to `inertia_merge/2`, `inertia_prepend/2`, or `inertia_deep_merge/2`</PhoenixSpecific>.
 
 <CodeGroup>
 
@@ -229,13 +276,24 @@ Inertia::merge($complexData)->append([
 ]);
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+# Match posts by ID, update existing ones...
+inertia_merge(posts, match_on: "id")
+
+# Multiple properties with different match fields...
+assign_prop(conn, :complex_data, %{
+  users: %{data: inertia_merge(users, match_on: "id")},
+  messages: inertia_merge(messages, match_on: "uuid")
+})
+```
+
 </CodeGroup>
 
-In the first example, Inertia will iterate over the `data` array and attempt to match each item by its `id` field. If a match is found, the existing item will be replaced. If no match is found, the new item will be appended.
+In the first example, Inertia will iterate over the `data` array and attempt to match each item by its `id` field. If a match is found, the existing item will be replaced. If no match is found, the new item will be appended.<PhoenixSpecific> In the Phoenix example, the merge prop is the `posts` list itself, so Inertia matches its items by their `id` field.</PhoenixSpecific>
 
 ## Deep Merge
 
-Instead of specifying which nested paths should be merged, you may use <RustSpecific>`inertia::deep_merge()`</RustSpecific><GoSpecific>`inertia.DeepMerge()`</GoSpecific><PhpSpecific>`Inertia::deepMerge()`</PhpSpecific> to ensure a deep merge of the entire structure.
+Instead of specifying which nested paths should be merged, you may use <RustSpecific>`inertia::deep_merge()`</RustSpecific><GoSpecific>`inertia.DeepMerge()`</GoSpecific><PhpSpecific>`Inertia::deepMerge()`</PhpSpecific><PhoenixSpecific>`inertia_deep_merge/1`</PhoenixSpecific> to ensure a deep merge of the entire structure.
 
 <CodeGroup>
 
@@ -295,6 +353,22 @@ Route::get('/chat', function () {
         'chat' => Inertia::deepMerge($chatData)->matchOn('messages.id'),
     ]);
 });
+```
+
+```elixir Phoenix icon="/images/phoenix.svg"
+def index(conn, _params) do
+  chat_data = %{
+    messages: [
+      %{id: 4, text: "Hello there!", user: "Alice"},
+      %{id: 5, text: "How are you?", user: "Bob"}
+    ],
+    online: 12
+  }
+
+  conn
+  |> assign_prop(:chat, inertia_deep_merge(chat_data, match_on: "messages.id"))
+  |> render_inertia("Chat")
+end
 ```
 
 </CodeGroup>
@@ -359,11 +433,22 @@ Route::get('/users', function () {
 });
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+def index(conn, params) do
+  conn
+  |> assign_prop(:results, inertia_deep_merge(inertia_defer(fn ->
+    page = MyApp.Repo.paginate(MyApp.Accounts.User, params)
+    %{data: page.entries, page_number: page.page_number, total_pages: page.total_pages}
+  end)))
+  |> render_inertia("Users/Index")
+end
+```
+
 </CodeGroup>
 
 ## Combining with Once Props
 
-You may chain the <RustSpecific>`once()`</RustSpecific><GoSpecific>`Once()`</GoSpecific><PhpSpecific>`once()`</PhpSpecific> modifier onto a merge prop to ensure the data is resolved only once and remembered by the client across subsequent navigations.
+You may chain the <RustSpecific>`once()`</RustSpecific><GoSpecific>`Once()`</GoSpecific><PhpSpecific>`once()`</PhpSpecific> modifier onto a merge prop to ensure the data is resolved only once and remembered by the client across subsequent navigations.<PhoenixSpecific> In Phoenix, wrap the merge prop in `inertia_once/1` instead.</PhoenixSpecific>
 
 <CodeGroup>
 
@@ -390,6 +475,12 @@ return inertia.Render("Users/Index", inertia.Props{
 return Inertia::render('Users/Index', [
     'activity' => Inertia::merge(fn () => $user->recentActivity())->once(),
 ]);
+```
+
+```elixir Phoenix icon="/images/phoenix.svg"
+conn
+|> assign_prop(:activity, inertia_once(inertia_merge(fn -> MyApp.Activity.recent(user) end)))
+|> render_inertia("Users/Index")
 ```
 
 </CodeGroup>

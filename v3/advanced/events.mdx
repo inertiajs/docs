@@ -32,6 +32,7 @@ router.on("start", (event) => {
 
 ```js Svelte icon="s"
 import { router } from "@inertiajs/svelte";
+import { PhoenixSpecific } from "/snippets/phoenix-specific.jsx";
 
 router.on("start", (event) => {
   console.log(`Starting a visit to ${event.detail.visit.url}`);
@@ -797,7 +798,7 @@ The `navigate` event is not cancelable.
 
 <Badge>v3.6.0+</Badge>
 
-The `location` event fires whenever Inertia is about to force a full-page navigation, either because the [asset version](/v3/advanced/asset-versioning) changed or because the server returned a location redirect (<RustSpecific>`inertia::location()`</RustSpecific><GoSpecific>`inertia.Location()`</GoSpecific><PhpSpecific>`Inertia::location()`</PhpSpecific>). The event detail includes a `versionChange` boolean so you may tell an automatic asset version change apart from a manual redirect.
+The `location` event fires whenever Inertia is about to force a full-page navigation, either because the [asset version](/v3/advanced/asset-versioning) changed or because the server returned a location redirect (<RustSpecific>`inertia::location()`</RustSpecific><GoSpecific>`inertia.Location()`</GoSpecific><PhpSpecific>`Inertia::location()`</PhpSpecific><PhoenixSpecific>`redirect/2` to an external URL, or `force_inertia_redirect/1` followed by `redirect/2`</PhoenixSpecific>). The event detail includes a `versionChange` boolean so you may tell an automatic asset version change apart from a manual redirect.
 
 <CodeGroup>
 

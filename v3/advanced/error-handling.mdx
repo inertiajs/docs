@@ -5,6 +5,7 @@ title: Error Handling
 import { GoSpecific } from "/snippets/go-specific.jsx"
 import { PhpSpecific } from "/snippets/php-specific.jsx"
 import { RustSpecific } from "/snippets/rust-specific.jsx"
+import { PhoenixSpecific } from "/snippets/phoenix-specific.jsx";
 
 ## Development
 
@@ -18,7 +19,7 @@ For applications using a [Content Security Policy](https://developer.mozilla.org
 
 ## Production
 
-In production you will want to return a proper Inertia error response instead of relying on the modal-driven error reporting that is present during development. <RustSpecific>Override `error_page()` on your `HandleInertiaRequests` middleware.</RustSpecific><GoSpecific>Set the `ErrorPage` field on `inertia.Middleware` in `bootstrap/app.go`.</GoSpecific><PhpSpecific>Use `Inertia::handleExceptionsUsing()` in your application's service provider.</PhpSpecific>
+In production you will want to return a proper Inertia error response instead of relying on the modal-driven error reporting that is present during development. <RustSpecific>Override `error_page()` on your `HandleInertiaRequests` middleware.</RustSpecific><GoSpecific>Set the `ErrorPage` field on `inertia.Middleware` in `bootstrap/app.go`.</GoSpecific><PhpSpecific>Use `Inertia::handleExceptionsUsing()` in your application's service provider.</PhpSpecific><PhoenixSpecific>In Phoenix, exceptions are rendered by the `ErrorHTML` and `ErrorJSON` modules configured under `render_errors` in your endpoint. During development, the error modal shows Phoenix's debug error page (`debug_errors: true`), while in production it shows your `ErrorHTML` output. To render an Inertia page for errors returned by your controllers, see [Manual Exception Handling](#manual-exception-handling).</PhoenixSpecific>
 
 <CodeGroup>
 
@@ -184,6 +185,12 @@ You may render a specific error type with a dedicated Inertia page by registerin
 
 </RustSpecific>
 
+<PhoenixSpecific>
+
+You may render a specific error with a dedicated Inertia page from an [`action_fallback`](https://hexdocs.pm/phoenix/Phoenix.Controller.html#action_fallback/1) controller. Phoenix invokes the fallback controller whenever an action returns something other than a `conn`.
+
+</PhoenixSpecific>
+
 <GoSpecific>
 
 To render a specific error type with a dedicated Inertia page, give the error type a `Respond(r *web.Request) *web.Response` method that renders the page. Laravel sends the response that `Respond` builds instead of rendering your `ErrorPage` component.
@@ -245,6 +252,20 @@ use Inertia\Inertia;
         return $response;
     });
 })
+```
+
+```elixir Phoenix icon="/images/phoenix.svg" lib/my_app_web/controllers/fallback_controller.ex
+# Enable it with `action_fallback MyAppWeb.FallbackController` in your controller,
+# then return `{:error, %MyApp.Billing.CardDeclined{}}` from an action.
+defmodule MyAppWeb.FallbackController do
+  use MyAppWeb, :controller
+
+  def call(conn, {:error, %MyApp.Billing.CardDeclined{} = error}) do
+    conn
+    |> assign_prop(:code, error.code)
+    |> render_inertia("Billing/CardDeclined")
+  end
+end
 ```
 
 </CodeGroup>
