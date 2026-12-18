@@ -4,6 +4,7 @@ title: Layouts
 
 import { ClientSpecific } from "/snippets/client-specific.jsx"
 import { ReactSpecific } from "/snippets/react-specific.jsx"
+import { SolidSpecific } from "/snippets/solid-specific.jsx"
 import { SvelteSpecific } from "/snippets/svelte-specific.jsx"
 import { VueSpecific } from "/snippets/vue-specific.jsx"
 
@@ -70,6 +71,23 @@ export default function Layout({ children }) {
 </main>
 ```
 
+```jsx Solid icon="cube"
+import { Link } from "@inertiajs/solid"
+
+export default function Layout(props) {
+    return (
+        <main>
+            <header>
+                <Link href="/">Home</Link>
+                <Link href="/about">About</Link>
+                <Link href="/contact">Contact</Link>
+            </header>
+            <article>{props.children}</article>
+        </main>
+    )
+}
+```
+
 </CodeGroup>
 
 You may use a layout by wrapping your page content with it directly. However, this approach forces the layout instance to be destroyed and recreated between visits.
@@ -115,6 +133,19 @@ export default function Welcome({ user }) {
     <h1>Welcome</h1>
     <p>Hello {user.name}, welcome to your first Inertia app!</p>
 </Layout>
+```
+
+```jsx Solid icon="cube"
+import Layout from './Layout'
+
+export default function Welcome(props) {
+    return (
+        <Layout>
+            <h1>Welcome</h1>
+            <p>Hello {props.user.name}, welcome to your first Inertia app!</p>
+        </Layout>
+    )
+}
 ```
 
 </CodeGroup>
@@ -176,6 +207,23 @@ export default Welcome
 <p>Hello {user.name}, welcome to your first Inertia app!</p>
 ```
 
+```jsx Solid icon="cube"
+import Layout from './Layout'
+
+function Welcome(props) {
+    return (
+        <>
+            <h1>Welcome</h1>
+            <p>Hello {props.user.name}, welcome to your first Inertia app!</p>
+        </>
+    )
+}
+
+Welcome.layout = Layout
+
+export default Welcome
+```
+
 </CodeGroup>
 
 <VueSpecific>
@@ -202,6 +250,31 @@ Welcome.layout = [ArrowLayout]
 ```
 
 </ReactSpecific>
+
+<SolidSpecific>
+
+In `@inertiajs/solid`, persistent layouts can be assigned using any of the following forms:
+
+```jsx
+// Direct component reference
+Home.layout = Layout
+
+// Array shorthand for nested layouts
+Home.layout = [SiteLayout, NestedLayout]
+
+// Tuple with static props
+Home.layout = [[SiteLayout, { title: 'Dashboard' }]]
+
+// 1-arg thunk callback (invoke page() as a function)
+Home.layout = (page) => <Layout>{page()}</Layout>
+
+// 2-arg render function so nested layouts stay mounted across navigations
+Home.layout = (h, page) => h(SiteLayout, [h(NestedLayout, [page])])
+```
+
+Note that in a 1-arg layout callback, `page` is a thunk (`() => JSX.Element`) and must be invoked as `page()`. Use the array shorthand or the 2-arg `(h, page)` render function when nesting layouts so shared outer layouts remain mounted across navigations.
+
+</SolidSpecific>
 
 ### Nested Layouts
 
@@ -261,6 +334,24 @@ export default Welcome
 
 <h1>Welcome</h1>
 <p>Hello {user.name}, welcome to your first Inertia app!</p>
+```
+
+```jsx Solid icon="cube"
+import SiteLayout from './SiteLayout'
+import NestedLayout from './NestedLayout'
+
+function Welcome(props) {
+    return (
+        <>
+            <h1>Welcome</h1>
+            <p>Hello {props.user.name}, welcome to your first Inertia app!</p>
+        </>
+    )
+}
+
+Welcome.layout = [SiteLayout, NestedLayout]
+
+export default Welcome
 ```
 
 </CodeGroup>
@@ -346,6 +437,20 @@ createInertiaApp({
 })
 ```
 
+```jsx Solid icon="cube"
+import Layout from './Layout'
+
+createInertiaApp({
+    resolve: (name) => {
+        const pages = import.meta.glob('./Pages/**/*.jsx', { eager: true })
+        let page = pages[`./Pages/${name}.jsx`]
+        page.default.layout = page.default.layout || Layout
+        return page
+    },
+    // ...
+})
+```
+
 </CodeGroup>
 
 ## Layout Props
@@ -404,7 +509,29 @@ let { title = 'My App', showSidebar = true, children } = $props()
 </main>
 ```
 
+```jsx Solid icon="cube"
+import { Show } from 'solid-js'
+
+export default function Layout(props) {
+    return (
+        <>
+            <header>{props.title ?? 'My App'}</header>
+            <Show when={props.showSidebar ?? true}>
+                <aside>Sidebar</aside>
+            </Show>
+            <main>{props.children}</main>
+        </>
+    )
+}
+```
+
 </CodeGroup>
+
+<SolidSpecific>
+
+In Solid 2.0, always read layout props directly on `props` (such as `props.title` and `props.showSidebar`) without destructuring, so updates from `setLayoutProps` and `resetLayoutProps` stay reactive.
+
+</SolidSpecific>
 
 ### Static Props
 
@@ -453,6 +580,18 @@ export default Dashboard
 <h1>Dashboard</h1>
 ```
 
+```jsx Solid icon="cube"
+import Layout from './Layout'
+
+function Dashboard(props) {
+    return <h1>Dashboard</h1>
+}
+
+Dashboard.layout = [Layout, { title: 'Dashboard' }]
+
+export default Dashboard
+```
+
 </CodeGroup>
 
 ### Callback Props
@@ -497,6 +636,18 @@ export default Profile
 <h1>Profile</h1>
 ```
 
+```jsx Solid icon="cube"
+import Layout from './Layout'
+
+function Profile() {
+    return <h1>Profile</h1>
+}
+
+Profile.layout = (props) => [Layout, { title: 'Profile: ' + props.auth.user.name }]
+
+export default Profile
+```
+
 </CodeGroup>
 
 The callback receives the page's props and may return any valid layout format: a single component, a tuple with static props, an array for nested layouts, or a named layout object. TypeScript users may use the [`LayoutCallback`](/v3/advanced/typescript#layout-callbacks) type for type safety.
@@ -538,6 +689,16 @@ export default Profile
 </script>
 
 <h1>Profile</h1>
+```
+
+```jsx Solid icon="cube"
+function Profile() {
+    return <h1>Profile</h1>
+}
+
+Profile.layout = (props) => ({ title: 'Profile: ' + props.auth.user.name, showSidebar: false })
+
+export default Profile
 ```
 
 </CodeGroup>
@@ -595,6 +756,19 @@ setLayoutProps({
 <h1>Dashboard</h1>
 ```
 
+```jsx Solid icon="cube"
+import { setLayoutProps } from '@inertiajs/solid'
+
+export default function Dashboard() {
+    setLayoutProps({
+        title: 'Dashboard',
+        showSidebar: false,
+    })
+
+    return <h1>Dashboard</h1>
+}
+```
+
 </CodeGroup>
 
 ### Targeting Named Layouts
@@ -639,6 +813,16 @@ Dashboard.layout = {
 </script>
 ```
 
+```jsx Solid icon="cube"
+import AppLayout from './AppLayout'
+import ContentLayout from './ContentLayout'
+
+Dashboard.layout = {
+    app: AppLayout,
+    content: ContentLayout,
+}
+```
+
 </CodeGroup>
 
 You may target a specific named layout by passing the layout name as the first argument to `setLayoutProps`.
@@ -663,6 +847,14 @@ setLayoutProps('sidebar', {
 
 ```js Svelte icon="s"
 import { setLayoutProps } from '@inertiajs/svelte'
+
+setLayoutProps('sidebar', {
+    collapsed: true,
+})
+```
+
+```js Solid icon="cube"
+import { setLayoutProps } from '@inertiajs/solid'
 
 setLayoutProps('sidebar', {
     collapsed: true,
@@ -719,6 +911,12 @@ resetLayoutProps()
 
 ```js Svelte icon="s"
 import { resetLayoutProps } from '@inertiajs/svelte'
+
+resetLayoutProps()
+```
+
+```js Solid icon="cube"
+import { resetLayoutProps } from '@inertiajs/solid'
 
 resetLayoutProps()
 ```

@@ -2,6 +2,8 @@
 title: Polling
 ---
 
+import { SolidSpecific } from "/snippets/solid-specific.jsx";
+
 ## Poll Helper
 
 Polling your server for new information on the current page is common, so Inertia provides a helper to reduce boilerplate. It automatically stops polling when the page is unmounted. For data your server already broadcasts, [live props](/v3/data-props/live-props) refresh a prop the moment its event fires instead of on an interval.
@@ -24,6 +26,12 @@ usePoll(2000)
 
 ```js Svelte icon="s"
 import { usePoll } from '@inertiajs/svelte'
+
+usePoll(2000)
+```
+
+```jsx Solid icon="cube"
+import { usePoll } from '@inertiajs/solid'
 
 usePoll(2000)
 ```
@@ -62,6 +70,19 @@ usePoll(2000, {
 
 ```js Svelte icon="s"
 import { usePoll } from '@inertiajs/svelte'
+
+usePoll(2000, {
+    onStart() {
+        console.log('Polling request started')
+    },
+    onFinish() {
+        console.log('Polling request finished')
+    },
+})
+```
+
+```jsx Solid icon="cube"
+import { usePoll } from '@inertiajs/solid'
 
 usePoll(2000, {
     onStart() {
@@ -114,6 +135,17 @@ usePoll(2000, () => ({
 }))
 ```
 
+```jsx Solid icon="cube"
+import { usePoll } from '@inertiajs/solid'
+
+export default function Dashboard(props) {
+    usePoll(2000, () => ({
+        data: { counter_seen: props.counter },
+        only: ['last_received'],
+    }))
+}
+```
+
 </CodeGroup>
 
 If you'd like more control over the polling behavior, the poll helper provides `stop` and `start` methods that allow you to manually start and stop polling. You can pass the `autoStart: false` option to the poll helper to prevent it from automatically starting polling when the component is mounted.
@@ -158,6 +190,23 @@ import { usePoll } from '@inertiajs/svelte'
 const { start, stop } = usePoll(2000, {}, {
     autoStart: false,
 })
+```
+
+```jsx Solid icon="cube"
+import { usePoll } from '@inertiajs/solid'
+
+export default function Dashboard() {
+    const { start, stop } = usePoll(2000, {}, {
+        autoStart: false,
+    })
+
+    return (
+        <div>
+            <button onClick={start}>Start polling</button>
+            <button onClick={stop}>Stop polling</button>
+        </div>
+    )
+}
 ```
 
 </CodeGroup>
@@ -207,7 +256,31 @@ const poll = usePoll(2000)
 {/if}
 ```
 
+```jsx Solid icon="cube"
+import { usePoll } from '@inertiajs/solid'
+import { Show } from 'solid-js'
+
+export default function Dashboard() {
+    const poll = usePoll(2000)
+
+    return (
+        <Show
+            when={poll.polling}
+            fallback={<button onClick={poll.start}>Resume updates</button>}
+        >
+            <button onClick={poll.stop}>Pause updates</button>
+        </Show>
+    )
+}
+```
+
 </CodeGroup>
+
+<SolidSpecific>
+<Note>
+  `usePoll()` returns `{ start, stop, polling }` where `polling` is a reactive getter. Do not destructure `polling` if you read it reactively — keep the returned object (`const poll = usePoll(2000)`) and access `poll.polling`, or destructure only `start` and `stop`.
+</Note>
+</SolidSpecific>
 
 ## Concurrency Mode
 
@@ -235,6 +308,14 @@ usePoll(2000, {}, {
 
 ```js Svelte icon="s"
 import { usePoll } from '@inertiajs/svelte'
+
+usePoll(2000, {}, {
+    mode: 'rest',
+})
+```
+
+```jsx Solid icon="cube"
+import { usePoll } from '@inertiajs/solid'
 
 usePoll(2000, {}, {
     mode: 'rest',
@@ -271,6 +352,14 @@ usePoll(2000, {}, {
 
 ```js Svelte icon="s"
 import { usePoll } from '@inertiajs/svelte'
+
+usePoll(2000, {}, {
+    background: 'pause',
+})
+```
+
+```jsx Solid icon="cube"
+import { usePoll } from '@inertiajs/solid'
 
 usePoll(2000, {}, {
     background: 'pause',

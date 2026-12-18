@@ -2,6 +2,8 @@
 title: Infinite Scroll
 ---
 
+import { SolidSpecific } from "/snippets/solid-specific.jsx";
+
 Inertia's infinite scroll feature loads additional pages of content as users scroll, replacing traditional pagination controls. This is great for applications like chat interfaces, social feeds, photo grids, and product listings.
 
 ## Server-Side
@@ -107,6 +109,21 @@ export default function Users({ users }) {
 </InfiniteScroll>
 ```
 
+```jsx Solid icon="cube"
+import { InfiniteScroll } from "@inertiajs/solid";
+import { For } from "solid-js";
+
+export default function Users(props) {
+  return (
+    <InfiniteScroll data="users">
+      <For each={props.users.data}>
+        {(user) => <div>{user.name}</div>}
+      </For>
+    </InfiniteScroll>
+  );
+}
+```
+
 </CodeGroup>
 
 The component uses [intersection observers](https://developer.mozilla.org/en-US/docs/Web/API/Intersection_Observer_API) to detect when users scroll near the end of the content and automatically triggers requests to load the next page. New data is merged with existing content rather than replacing it.
@@ -135,6 +152,12 @@ You can control how early content begins loading by setting a buffer distance. T
 </InfiniteScroll>
 ```
 
+```jsx Solid icon="cube"
+<InfiniteScroll data="users" buffer={500}>
+  {/* ... */}
+</InfiniteScroll>
+```
+
 </CodeGroup>
 
 In the example above, content will start loading 500 pixels before reaching the end of the current content. A larger buffer loads content earlier but potentially loads content that users may never see.
@@ -160,6 +183,12 @@ The infinite scroll component updates the browser URL's query string (`?page=...
 ```svelte Svelte icon="s"
 <InfiniteScroll data="users" preserve-url>
     <!-- ... -->
+</InfiniteScroll>
+```
+
+```jsx Solid icon="cube"
+<InfiniteScroll data="users" preserveUrl>
+  {/* ... */}
 </InfiniteScroll>
 ```
 
@@ -253,6 +282,34 @@ export default function Users({ users }) {
 </InfiniteScroll>
 ```
 
+```jsx Solid icon="cube"
+import { InfiniteScroll, router } from "@inertiajs/solid";
+import { For } from "solid-js";
+
+export default function Users(props) {
+  const show = (role) => {
+    router.visit(route("users"), {
+      data: { filter: { role } },
+      only: ["users"],
+      reset: ["users"],
+    });
+  };
+
+  return (
+    <>
+      <button onClick={() => show("admin")}>Show admins</button>
+      <button onClick={() => show("customer")}>Show customers</button>
+
+      <InfiniteScroll data="users">
+        <For each={props.users.data}>
+          {(user) => <div>{user.name}</div>}
+        </For>
+      </InfiniteScroll>
+    </>
+  );
+}
+```
+
 </CodeGroup>
 
 For more information about the reset option, see the [Resetting props](/v3/data-props/merging-props#resetting-props) documentation.
@@ -318,6 +375,21 @@ The infinite scroll component loads content in both directions when you scroll n
 </InfiniteScroll>
 ```
 
+```jsx Solid icon="cube"
+{/* Only load the next page */}
+<InfiniteScroll data="users" onlyNext>
+  {/* ... */}
+</InfiniteScroll>
+
+{/* Only load the previous page */}
+<InfiniteScroll data="messages" onlyPrevious>
+  {/* ... */}
+</InfiniteScroll>
+
+{/* Load in both directions (default) */}
+<InfiniteScroll data="posts">{/* ... */}</InfiniteScroll>
+```
+
 </CodeGroup>
 
 The default option is particularly useful when users start on a middle page and need to scroll in both directions to access all content.
@@ -346,6 +418,12 @@ For chat applications, timelines, or interfaces where content is sorted descendi
 </InfiniteScroll>
 ```
 
+```jsx Solid icon="cube"
+<InfiniteScroll data="messages" reverse>
+  {/* ... */}
+</InfiniteScroll>
+```
+
 </CodeGroup>
 
 In reverse mode, the component flips the loading directions so that scrolling up loads the next page (older content) and scrolling down loads the previous page (newer content). The component handles the loading positioning, but you are responsible for reversing your content to display in the correct order.
@@ -369,6 +447,12 @@ Reverse mode also enables automatic scrolling to the bottom on initial load, whi
 ```svelte Svelte icon="s"
 <InfiniteScroll data="messages" reverse auto-scroll={false}>
     <!-- ... -->
+</InfiniteScroll>
+```
+
+```jsx Solid icon="cube"
+<InfiniteScroll data="messages" reverse autoScroll={false}>
+  {/* ... */}
 </InfiniteScroll>
 ```
 
@@ -458,6 +542,38 @@ export default ({ users }) => (
 </InfiniteScroll>
 ```
 
+```jsx Solid icon="cube"
+import { InfiniteScroll } from "@inertiajs/solid";
+import { For, Show } from "solid-js";
+
+export default function Users(props) {
+  return (
+    <InfiniteScroll
+      data="users"
+      manual
+      previous={(slot) => (
+        <Show when={slot.hasMore}>
+          <button onClick={slot.fetch} disabled={slot.loading}>
+            {slot.loading ? "Loading..." : "Load previous"}
+          </button>
+        </Show>
+      )}
+      next={(slot) => (
+        <Show when={slot.hasMore}>
+          <button onClick={slot.fetch} disabled={slot.loading}>
+            {slot.loading ? "Loading..." : "Load more"}
+          </button>
+        </Show>
+      )}
+    >
+      <For each={props.users.data}>
+        {(user) => <div>{user.name}</div>}
+      </For>
+    </InfiniteScroll>
+  );
+}
+```
+
 </CodeGroup>
 
 You can also configure the component to automatically switch to manual mode after a certain number of pages using the `manualAfter` prop.
@@ -479,6 +595,12 @@ You can also configure the component to automatically switch to manual mode afte
 ```svelte Svelte icon="s"
 <InfiniteScroll data="users" manual-after={3}>
     <!-- ... -->
+</InfiniteScroll>
+```
+
+```jsx Solid icon="cube"
+<InfiniteScroll data="users" manualAfter={3}>
+  {/* ... */}
 </InfiniteScroll>
 ```
 
@@ -519,7 +641,23 @@ The main content area where you render your data items. This slot receives loadi
 </InfiniteScroll>
 ```
 
+```jsx Solid icon="cube"
+<InfiniteScroll data="users">
+  {(slot) => (
+    <div>
+      {/* Access slot.loading, slot.loadingPrevious, and slot.loadingNext */}
+    </div>
+  )}
+</InfiniteScroll>
+```
+
 </CodeGroup>
+
+<SolidSpecific>
+<Note>
+  Do not destructure slot props in `<InfiniteScroll>`'s `children`, `previous`, `next`, or `loading` render functions. Receive `(slot) => ...` and read reactive getters like `slot.loading`, `slot.loadingPrevious`, `slot.loadingNext`, `slot.failed`, `slot.failedPrevious`, `slot.failedNext`, `slot.hasMore`, `slot.manualMode`, `slot.autoMode`, and `slot.fetch` directly on `slot`.
+</Note>
+</SolidSpecific>
 
 ### Loading Slot
 
@@ -550,6 +688,12 @@ The loading slot is used as a fallback when loading content and no custom `befor
     {#snippet loading()}
         Loading more users...
     {/snippet}
+</InfiniteScroll>
+```
+
+```jsx Solid icon="cube"
+<InfiniteScroll data="users" loading={() => "Loading more users..."}>
+  {/* Your content */}
 </InfiniteScroll>
 ```
 
@@ -651,6 +795,24 @@ A request for the previous or next page may fail due to a network error or an HT
 </InfiniteScroll>
 ```
 
+```jsx Solid icon="cube"
+<InfiniteScroll
+  data="users"
+  next={(slot) => (
+    <>
+      <Show when={slot.loading}>
+        <p>Loading more users...</p>
+      </Show>
+      <Show when={slot.failed}>
+        <button onClick={slot.fetch}>Couldn't load more users. Retry</button>
+      </Show>
+    </>
+  )}
+>
+  <For each={props.users.data}>{(user) => <div>{user.name}</div>}</For>
+</InfiniteScroll>
+```
+
 </CodeGroup>
 
 Automatic loading resumes once the retry succeeds. Canceled requests are not considered failures. The `failedPrevious` and `failedNext` properties are available in every slot, including the [default slot](#default-slot), so you may also use them with [custom trigger elements](#element-targeting).
@@ -684,6 +846,14 @@ The `InfiniteScroll` component renders as a `<div>` element. You may customize t
     {#each products.data as product (product.id)}
         <li>{product.name}</li>
     {/each}
+</InfiniteScroll>
+```
+
+```jsx Solid icon="cube"
+<InfiniteScroll data="products" as="ul">
+  <For each={props.products.data}>
+    {(product) => <li>{product.name}</li>}
+  </For>
 </InfiniteScroll>
 ```
 
@@ -747,6 +917,27 @@ The infinite scroll component automatically tracks content and assigns page numb
             {/each}
         </tbody>
     </table>
+</InfiniteScroll>
+```
+
+```jsx Solid icon="cube"
+<InfiniteScroll data="users" itemsElement="#table-body">
+  <table>
+    <thead>
+      <tr>
+        <th>Name</th>
+      </tr>
+    </thead>
+    <tbody id="table-body">
+      <For each={props.users.data}>
+        {(user) => (
+          <tr>
+            <td>{user.name}</td>
+          </tr>
+        )}
+      </For>
+    </tbody>
+  </table>
 </InfiniteScroll>
 ```
 
@@ -838,6 +1029,37 @@ You can also specify custom trigger elements for loading more content using CSS 
             <tr><td>Footer</td></tr>
         </tfoot>
     </table>
+</InfiniteScroll>
+```
+
+```jsx Solid icon="cube"
+<InfiniteScroll
+  data="users"
+  itemsElement="#table-body"
+  startElement="#table-header"
+  endElement="#table-footer"
+>
+  <table>
+    <thead id="table-header">
+      <tr>
+        <th>Name</th>
+      </tr>
+    </thead>
+    <tbody id="table-body">
+      <For each={props.users.data}>
+        {(user) => (
+          <tr>
+            <td>{user.name}</td>
+          </tr>
+        )}
+      </For>
+    </tbody>
+    <tfoot id="table-footer">
+      <tr>
+        <td>Footer</td>
+      </tr>
+    </tfoot>
+  </table>
 </InfiniteScroll>
 ```
 
@@ -956,7 +1178,55 @@ export default ({ users }) => {
 </InfiniteScroll>
 ```
 
+```jsx Solid icon="cube"
+import { InfiniteScroll } from "@inertiajs/solid";
+import { For } from "solid-js";
+
+export default function Users(props) {
+  let tableHeader;
+  let tableFooter;
+  let tableBody;
+
+  return (
+    <InfiniteScroll
+      data="users"
+      itemsElement={() => tableBody}
+      startElement={() => tableHeader}
+      endElement={() => tableFooter}
+    >
+      <table>
+        <thead ref={tableHeader}>
+          <tr>
+            <th>Name</th>
+          </tr>
+        </thead>
+        <tbody ref={tableBody}>
+          <For each={props.users.data}>
+            {(user) => (
+              <tr>
+                <td>{user.name}</td>
+              </tr>
+            )}
+          </For>
+        </tbody>
+        <tfoot ref={tableFooter}>
+          <tr>
+            <td>Footer</td>
+          </tr>
+        </tfoot>
+      </table>
+    </InfiniteScroll>
+  );
+}
+```
+
 </CodeGroup>
+
+<SolidSpecific>
+<Note>
+  `startElement`, `endElement`, and `itemsElement` accept a CSS selector string, an `HTMLElement`, or a getter function `() => el`. Because Solid refs are plain `let` variables or signals assigned when the DOM is created, pass a getter function such as `() => tableBody`.
+</Note>
+</SolidSpecific>
 
 ## Scroll Containers
 
@@ -993,6 +1263,16 @@ The infinite scroll component works within any scrollable container, not just th
             <div>{user.name}</div>
         {/each}
     </InfiniteScroll>
+</div>
+```
+
+```jsx Solid icon="cube"
+<div style={{ height: "400px", "overflow-y": "auto" }}>
+  <InfiniteScroll data="users">
+    <For each={props.users.data}>
+      {(user) => <div>{user.name}</div>}
+    </For>
+  </InfiniteScroll>
 </div>
 ```
 
@@ -1136,7 +1416,40 @@ export default ({ users }) => {
 </InfiniteScroll>
 ```
 
+```tsx Solid icon="cube"
+import { InfiniteScroll, type InfiniteScrollRef } from "@inertiajs/solid";
+import { For } from "solid-js";
+
+export default function Users(props: {
+  users: { data: { id: number; name: string }[] };
+}) {
+  let infiniteScrollRef: InfiniteScrollRef | undefined;
+
+  const fetchNext = () => {
+    infiniteScrollRef?.fetchNext();
+  };
+
+  return (
+    <>
+      <button onClick={fetchNext}>Load More</button>
+
+      <InfiniteScroll ref={infiniteScrollRef} data="users" manual>
+        <For each={props.users.data}>
+          {(user) => <div>{user.name}</div>}
+        </For>
+      </InfiniteScroll>
+    </>
+  );
+}
+```
+
 </CodeGroup>
+
+<SolidSpecific>
+<Note>
+  Declare a `let infiniteScrollRef` variable (typed as `InfiniteScrollRef | undefined` in TypeScript) and pass `ref={infiniteScrollRef}` to `<InfiniteScroll>`.
+</Note>
+</SolidSpecific>
 
 The component exposes the following methods:
 

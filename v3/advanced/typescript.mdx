@@ -2,7 +2,24 @@
 title: TypeScript
 ---
 
+import { SolidSpecific } from "/snippets/solid-specific.jsx";
+
 Inertia provides first-class TypeScript support. You may configure global types using declaration merging, and pass generics to hooks and router methods for type-safe props, forms, and state management.
+
+<SolidSpecific>
+
+For SolidJS 2.0, configure TypeScript to use `@solidjs/web` as the JSX import source in your `tsconfig.json`:
+
+```json tsconfig.json
+{
+  "compilerOptions": {
+    "jsx": "preserve",
+    "jsxImportSource": "@solidjs/web"
+  }
+}
+```
+
+</SolidSpecific>
 
 ## Using pnpm
 
@@ -158,6 +175,18 @@ createInertiaApp({
 });
 ```
 
+```tsx Solid icon="cube"
+import { createInertiaApp, type ResolvedComponent } from "@inertiajs/solid";
+
+createInertiaApp({
+  resolve: (name) => {
+    const pages = import.meta.glob<ResolvedComponent>("./Pages/**/*.tsx");
+    return pages[`./Pages/${name}.tsx`]();
+  },
+  // ...
+});
+```
+
 </CodeGroup>
 
 ## Page Props
@@ -202,6 +231,25 @@ export default function Posts() {
         posts: { id: number; title: string }[]
     }>()
 </script>
+```
+
+```tsx Solid icon="cube"
+import { usePage } from "@inertiajs/solid";
+import { For } from "solid-js";
+
+export default function Posts() {
+  const page = usePage<{
+    posts: { id: number; title: string }[];
+  }>();
+
+  return (
+    <ul>
+      <For each={page.props.posts}>
+        {(post) => <li>{post.title}</li>}
+      </For>
+    </ul>
+  );
+}
 ```
 
 </CodeGroup>
@@ -262,6 +310,24 @@ export default function CreateUser() {
 </script>
 ```
 
+```tsx Solid icon="cube"
+import { useForm } from "@inertiajs/solid";
+
+export default function CreateUser() {
+  const form = useForm<{
+    name: string;
+    email: string;
+    company: { name: string };
+  }>({
+    name: "",
+    email: "",
+    company: { name: "" },
+  });
+
+  return null;
+}
+```
+
 </CodeGroup>
 
 ### Nested Data and Arrays
@@ -282,7 +348,7 @@ const form = useForm<{
 
 ## Form Component
 
-The `<Form>` component accepts a generic type parameter for type-safe slot props. In React, you may pass the generic directly. In Vue and Svelte, you may use the `createForm` helper to create a typed form component.
+The `<Form>` component accepts a generic type parameter for type-safe slot props. In React and Solid, you may pass the generic directly. In Vue and Svelte, you may use the `createForm` helper to create a typed form component.
 
 <CodeGroup>
 
@@ -351,6 +417,32 @@ const TypedForm = createForm<UserForm>();
 </TypedForm>
 ```
 
+```tsx Solid icon="cube"
+import { Form } from "@inertiajs/solid";
+import { Show } from "solid-js";
+
+interface UserForm {
+  name: string;
+  email: string;
+}
+
+export default function CreateUser() {
+  return (
+    <Form<UserForm> action="/users" method="post">
+      {(form) => (
+        <>
+          <input type="text" name="name" />
+          <Show when={form.errors.name}>
+            <div>{form.errors.name}</div>
+          </Show>
+          <button type="submit">Create User</button>
+        </>
+      )}
+    </Form>
+  );
+}
+```
+
 </CodeGroup>
 
 The generic provides autocomplete and type checking for the `errors` object, `setError`, `clearErrors`, and other slot props that reference form fields.
@@ -381,6 +473,12 @@ const form = useFormContext<UserForm>();
 
     const form = useFormContext<UserForm>()
 </script>
+```
+
+```tsx Solid icon="cube"
+import { useFormContext } from "@inertiajs/solid";
+
+const form = useFormContext<UserForm>();
 ```
 
 </CodeGroup>
@@ -452,6 +550,21 @@ export default {
 </script>
 ```
 
+```tsx Solid icon="cube"
+import type { LayoutCallback, ResolvedComponent } from "@inertiajs/solid";
+import Layout from "./Layout";
+
+const Profile: ResolvedComponent = () => <h1>Profile</h1>;
+
+const callback: LayoutCallback = (props) => {
+  return [Layout, { title: props.auth.user?.name }];
+};
+
+Profile.layout = callback;
+
+export default Profile;
+```
+
 </CodeGroup>
 
 ## Remembering State
@@ -502,6 +615,22 @@ export default function Users() {
         status: 'all',
     })
 </script>
+```
+
+```tsx Solid icon="cube"
+import { useRemember } from "@inertiajs/solid";
+
+export default function Users() {
+  const [filters, setFilters] = useRemember<{
+    search: string;
+    status: "active" | "inactive" | "all";
+  }>({
+    search: "",
+    status: "all",
+  });
+
+  return null;
+}
 ```
 
 </CodeGroup>

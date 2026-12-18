@@ -7,6 +7,7 @@ import { GoSpecific } from "/snippets/go-specific.jsx"
 import { PhpSpecific } from "/snippets/php-specific.jsx"
 import { ReactSpecific } from "/snippets/react-specific.jsx"
 import { RustSpecific } from "/snippets/rust-specific.jsx"
+import { SolidSpecific } from "/snippets/solid-specific.jsx";
 import { SvelteSpecific } from "/snippets/svelte-specific.jsx"
 import { VueSpecific } from "/snippets/vue-specific.jsx"
 
@@ -72,6 +73,10 @@ The recommended way to configure SSR is with the [`@inertiajs/vite` plugin](/v3/
             ssr: false,
         })
         ```
+
+        <SolidSpecific>
+        Enable SSR support in `@solidjs/vite-plugin` by passing `{ ssr: true }` to `solid({ ssr: true })` in your `vite.config.js` file.
+        </SolidSpecific>
     </Step>
 
     <Step title="Update your build script">
@@ -246,14 +251,38 @@ createServer(page =>
 )
 ```
 
+```jsx Solid icon="cube"
+import { createInertiaApp } from '@inertiajs/solid'
+import createServer from '@inertiajs/solid/server'
+import { renderToString } from '@solidjs/web'
+
+createServer(page =>
+    createInertiaApp({
+        page,
+        render: renderToString,
+        resolve: name => {
+            const pages = import.meta.glob('./Pages/**/*.jsx')
+            return pages[`./Pages/${name}.jsx`]()
+        },
+        setup: ({ App, props }) => () => <App {...props} />,
+    }),
+)
+```
+
 </CodeGroup>
+
+<SolidSpecific>
+During SSR, `createInertiaApp` automatically calls `generateHydrationScript()` from `@solidjs/web` (forwarding your configured `nonce`, if any) and prepends the resulting script to the `head` array, so you do not need to inject it manually.
+
+Because `renderToString` is synchronous, wrap async `createMemo` reads in `<Loading>`, rely on Inertia's page `resolve` code splitting instead of `lazy()` for SSR routes, and use Inertia's `<Head>` component rather than `useHead` or `@solidjs/meta` so tags are collected into Inertia's SSR `head` array.
+</SolidSpecific>
 
 Be sure to add anything that's missing from your `app.js` file that makes sense to run in SSR mode, such as plugins or custom mixins.
 
 ### Client-Side Hydration
 
 <ClientSpecific>
-You should also update your `app.js` to use hydration instead of normal rendering. This allows <VueSpecific>Vue</VueSpecific><ReactSpecific>React</ReactSpecific><SvelteSpecific>Svelte</SvelteSpecific> to pick up the server-rendered HTML and make it interactive without re-rendering it.
+You should also update your `app.js` to use hydration instead of normal rendering. This allows <VueSpecific>Vue</VueSpecific><ReactSpecific>React</ReactSpecific><SvelteSpecific>Svelte</SvelteSpecific><SolidSpecific>Solid</SolidSpecific> to pick up the server-rendered HTML and make it interactive without re-rendering it.
 </ClientSpecific>
 
 <CodeGroup>
@@ -315,6 +344,27 @@ createInertiaApp({
 })
 ```
 
+```jsx Solid icon="cube"
+import { createInertiaApp } from '@inertiajs/solid'
+import { render } from '@solidjs/web' // [!code --]
+import { hydrate, render } from '@solidjs/web' // [!code ++]
+
+createInertiaApp({
+    resolve: name => {
+        const pages = import.meta.glob('./Pages/**/*.jsx')
+        return pages[`./Pages/${name}.jsx`]()
+    },
+    setup({ el, App, props }) {
+        render(() => <App {...props} />, el) // [!code --]
+        if (el.hasAttribute('data-server-rendered')) { // [!code ++:5]
+            hydrate(() => <App {...props} />, el)
+        } else {
+            render(() => <App {...props} />, el)
+        }
+    },
+})
+```
+
 </CodeGroup>
 
 ### Opting Out of the Vite Plugin
@@ -368,6 +418,22 @@ export default defineConfig({
 })
 ```
 
+```js Solid icon="cube" vite.config.js
+export default defineConfig({
+    plugins: [
+        laravel({
+            input: ['resources/js/app.jsx'],
+            ssr: 'resources/js/ssr.jsx', // [!code ++]
+            refresh: true,
+        }),
+        inertia({
+            ssr: false, // [!code ++]
+        }),
+        solid({ ssr: true }),
+    ],
+})
+```
+
 </CodeGroup>
 
 ### Clustering
@@ -403,6 +469,15 @@ createServer(page =>
 )
 ```
 
+```jsx Solid icon="cube"
+createServer(page =>
+    createInertiaApp({
+        // ...
+    }),
+    { cluster: true },
+)
+```
+
 </CodeGroup>
 
 ### Host
@@ -430,6 +505,15 @@ createServer(page =>
 ```
 
 ```js Svelte icon="s"
+createServer(page =>
+    createInertiaApp({
+        // ...
+    }),
+    { host: '127.0.0.1' },
+)
+```
+
+```jsx Solid icon="cube"
 createServer(page =>
     createInertiaApp({
         // ...
@@ -782,6 +866,19 @@ export default () => (
 </WhenMounted>
 ```
 
+```jsx Solid icon="cube"
+import { WhenMounted } from "@inertiajs/solid";
+import Chart from "@/Components/Chart";
+
+export default function Dashboard() {
+  return (
+    <WhenMounted fallback={<div>Loading chart...</div>}>
+      <Chart />
+    </WhenMounted>
+  );
+}
+```
+
 </CodeGroup>
 
 The fallback only appears on the initial server-rendered page load. Subsequent visits, as well as applications not using SSR, render the children immediately.
@@ -797,6 +894,18 @@ JSX children are evaluated before `WhenMounted` renders, so expressions that acc
 ```
 
 </ReactSpecific>
+
+<SolidSpecific>
+
+You may also pass a function as the `children` (or `fallback`) of `WhenMounted` to defer evaluating expressions that access browser APIs like `window` until the component has mounted on the client.
+
+```jsx
+<WhenMounted fallback={<div>Loading chart...</div>}>
+  {() => <Chart width={window.innerWidth} />}
+</WhenMounted>
+```
+
+</SolidSpecific>
 
 Note that `WhenMounted` only skips rendering on the server. The wrapped component is still part of your SSR bundle, so its module must be safe to import on the server.
 

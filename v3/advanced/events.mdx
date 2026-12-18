@@ -5,6 +5,7 @@ title: Events
 import { GoSpecific } from "/snippets/go-specific.jsx"
 import { PhpSpecific } from "/snippets/php-specific.jsx"
 import { RustSpecific } from "/snippets/rust-specific.jsx"
+import { SolidSpecific } from "/snippets/solid-specific.jsx"
 
 Inertia provides an event system that allows you to "hook into" the various lifecycle events of the library.
 
@@ -38,6 +39,14 @@ router.on("start", (event) => {
 });
 ```
 
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
+
+router.on("start", (event) => {
+  console.log(`Starting a visit to ${event.detail.visit.url}`);
+});
+```
+
 </CodeGroup>
 
 Under the hood, Inertia uses native browser events, so you can also interact with Inertia events using the typical event methods you may already be familiar with. Just be sure to prepend `inertia:` to the event name.
@@ -62,6 +71,14 @@ document.addEventListener("inertia:start", (event) => {
 
 ```js Svelte icon="s"
 import { router } from "@inertiajs/svelte";
+
+document.addEventListener("inertia:start", (event) => {
+  console.log(`Starting a visit to ${event.detail.visit.url}`);
+});
+```
+
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
 
 document.addEventListener("inertia:start", (event) => {
   console.log(`Starting a visit to ${event.detail.visit.url}`);
@@ -100,6 +117,17 @@ removeStartEventListener();
 
 ```js Svelte icon="s"
 import { router } from "@inertiajs/svelte";
+
+let removeStartEventListener = router.on("start", (event) => {
+  console.log(`Starting a visit to ${event.detail.visit.url}`);
+});
+
+// Remove the listener...
+removeStartEventListener();
+```
+
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
 
 let removeStartEventListener = router.on("start", (event) => {
   console.log(`Starting a visit to ${event.detail.visit.url}`);
@@ -149,7 +177,24 @@ $effect(() => {
 });
 ```
 
+```jsx Solid icon="cube"
+import { onSettled } from "solid-js";
+import { router } from "@inertiajs/solid";
+
+onSettled(() => {
+  return router.on("start", (event) => {
+    console.log(`Starting a visit to ${event.detail.visit.url}`);
+  });
+});
+```
+
 </CodeGroup>
+
+<SolidSpecific>
+
+In Solid 2.0, `onMount` has been removed. When registering `router.on(...)` listeners inside a Solid component, register and return the cleanup function inside `onSettled()` so the listener is automatically removed when the component unmounts.
+
+</SolidSpecific>
 
 Alternatively, if you're using native browser events, you can remove the event listener using `removeEventListener()`.
 
@@ -194,6 +239,19 @@ document.addEventListener("inertia:start", startEventListener);
 document.removeEventListener("inertia:start", startEventListener);
 ```
 
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
+
+let startEventListener = (event) => {
+  console.log(`Starting a visit to ${event.detail.visit.url}`);
+};
+
+document.addEventListener("inertia:start", startEventListener);
+
+// Remove the listener...
+document.removeEventListener("inertia:start", startEventListener);
+```
+
 </CodeGroup>
 
 ## One-time Listeners
@@ -220,6 +278,14 @@ router.once("start", (event) => {
 
 ```js Svelte icon="s"
 import { router } from "@inertiajs/svelte";
+
+router.once("start", (event) => {
+  console.log(`Starting a visit to ${event.detail.visit.url}`);
+});
+```
+
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
 
 router.once("start", (event) => {
   console.log(`Starting a visit to ${event.detail.visit.url}`);
@@ -256,6 +322,17 @@ removeStartEventListener();
 
 ```js Svelte icon="s"
 import { router } from "@inertiajs/svelte";
+
+let removeStartEventListener = router.once("start", (event) => {
+  console.log(`Starting a visit to ${event.detail.visit.url}`);
+});
+
+// Remove the listener before it fires...
+removeStartEventListener();
+```
+
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
 
 let removeStartEventListener = router.once("start", (event) => {
   console.log(`Starting a visit to ${event.detail.visit.url}`);
@@ -303,6 +380,16 @@ router.on("before", (event) => {
 });
 ```
 
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
+
+router.on("before", (event) => {
+  if (!confirm("Are you sure you want to navigate away?")) {
+    event.preventDefault();
+  }
+});
+```
+
 </CodeGroup>
 
 For convenience, if you register your event listener using `router.on()`, you can cancel the event by returning `false` from the listener.
@@ -327,6 +414,14 @@ router.on("before", (event) => {
 
 ```js Svelte icon="s"
 import { router } from "@inertiajs/svelte";
+
+router.on("before", (event) => {
+  return confirm("Are you sure you want to navigate away?");
+});
+```
+
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
 
 router.on("before", (event) => {
   return confirm("Are you sure you want to navigate away?");
@@ -367,6 +462,14 @@ router.on("before", (event) => {
 });
 ```
 
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
+
+router.on("before", (event) => {
+  console.log(`About to make a visit to ${event.detail.visit.url}`);
+});
+```
+
 </CodeGroup>
 
 The primary purpose of this event is to allow you to prevent a visit from happening.
@@ -391,6 +494,14 @@ router.on("before", (event) => {
 
 ```js Svelte icon="s"
 import { router } from "@inertiajs/svelte";
+
+router.on("before", (event) => {
+  return confirm("Are you sure you want to navigate away?");
+});
+```
+
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
 
 router.on("before", (event) => {
   return confirm("Are you sure you want to navigate away?");
@@ -423,6 +534,14 @@ router.on("start", (event) => {
 
 ```js Svelte icon="s"
 import { router } from "@inertiajs/svelte";
+
+router.on("start", (event) => {
+  console.log(`Starting a visit to ${event.detail.visit.url}`);
+});
+```
+
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
 
 router.on("start", (event) => {
   console.log(`Starting a visit to ${event.detail.visit.url}`);
@@ -463,6 +582,14 @@ router.on("progress", (event) => {
 });
 ```
 
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
+
+router.on("progress", (event) => {
+  setProgress(event.detail.progress.percentage);
+});
+```
+
 </CodeGroup>
 
 The `progress` event is not cancelable.
@@ -491,6 +618,14 @@ router.on("success", (event) => {
 
 ```js Svelte icon="s"
 import { router } from "@inertiajs/svelte";
+
+router.on("success", (event) => {
+  console.log(`Successfully made a visit to ${event.detail.page.url}`);
+});
+```
+
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
 
 router.on("success", (event) => {
   console.log(`Successfully made a visit to ${event.detail.page.url}`);
@@ -537,6 +672,16 @@ router.on("flash", (event) => {
 });
 ```
 
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
+
+router.on("flash", (event) => {
+  if (event.detail.flash.toast) {
+    showToast(event.detail.flash.toast);
+  }
+});
+```
+
 </CodeGroup>
 
 The `flash` event is not cancelable and fires on every response that carries flash data.
@@ -565,6 +710,14 @@ router.on("error", (event) => {
 
 ```js Svelte icon="s"
 import { router } from "@inertiajs/svelte";
+
+router.on("error", (event) => {
+  console.log(event.detail.errors);
+});
+```
+
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
 
 router.on("error", (event) => {
   console.log(event.detail.errors);
@@ -610,6 +763,15 @@ router.on("httpException", (event) => {
 });
 ```
 
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
+
+router.on("httpException", (event) => {
+  console.log(`An invalid Inertia response was received.`);
+  console.log(event.detail.response);
+});
+```
+
 </CodeGroup>
 
 You may cancel the `httpException` event to prevent Inertia from showing the non-Inertia response modal.
@@ -638,6 +800,16 @@ router.on("httpException", (event) => {
 
 ```js Svelte icon="s"
 import { router } from "@inertiajs/svelte";
+
+router.on("httpException", (event) => {
+  event.preventDefault();
+
+  // Handle the invalid response yourself...
+});
+```
+
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
 
 router.on("httpException", (event) => {
   event.preventDefault();
@@ -681,6 +853,15 @@ router.on("networkError", (event) => {
 });
 ```
 
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
+
+router.on("networkError", (event) => {
+  console.log(`An unexpected error occurred during an Inertia visit.`);
+  console.log(event.detail.error);
+});
+```
+
 </CodeGroup>
 
 You may cancel the `networkError` event to prevent the error from being thrown.
@@ -707,6 +888,15 @@ router.on("networkError", (event) => {
 
 ```js Svelte icon="s"
 import { router } from "@inertiajs/svelte";
+
+router.on("networkError", (event) => {
+  event.preventDefault();
+  // Handle the error yourself
+});
+```
+
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
 
 router.on("networkError", (event) => {
   event.preventDefault();
@@ -742,6 +932,14 @@ router.on("finish", (event) => {
 
 ```js Svelte icon="s"
 import { router } from "@inertiajs/svelte";
+
+router.on("finish", (event) => {
+  NProgress.done();
+});
+```
+
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
 
 router.on("finish", (event) => {
   NProgress.done();
@@ -789,6 +987,15 @@ router.on("navigate", (event) => {
 });
 ```
 
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
+
+router.on("navigate", (event) => {
+  console.log(`Navigated to ${event.detail.page.url}`);
+  console.log(`Navigation type: ${event.detail.type}`);
+});
+```
+
 </CodeGroup>
 
 The `navigate` event is not cancelable.
@@ -821,6 +1028,15 @@ router.on("location", (event) => {
 
 ```js Svelte icon="s"
 import { router } from "@inertiajs/svelte";
+
+router.on("location", (event) => {
+  console.log(`Navigating to ${event.detail.url}`);
+  console.log(`Triggered by a version change: ${event.detail.versionChange}`);
+});
+```
+
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
 
 router.on("location", (event) => {
   console.log(`Navigating to ${event.detail.url}`);
@@ -867,6 +1083,17 @@ router.on("location", (event) => {
 });
 ```
 
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
+
+router.on("location", (event) => {
+  if (event.detail.versionChange) {
+    event.preventDefault();
+    showBanner("A new version is available.");
+  }
+});
+```
+
 </CodeGroup>
 
 ## Prefetching
@@ -893,6 +1120,14 @@ router.on("prefetching", (event) => {
 
 ```js Svelte icon="s"
 import { router } from "@inertiajs/svelte";
+
+router.on("prefetching", (event) => {
+  console.log(`Prefetching ${event.detail.visit.url}`);
+});
+```
+
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
 
 router.on("prefetching", (event) => {
   console.log(`Prefetching ${event.detail.visit.url}`);
@@ -933,6 +1168,14 @@ router.on("prefetched", (event) => {
 });
 ```
 
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
+
+router.on("prefetched", (event) => {
+  console.log(`Prefetched ${event.detail.visit.url}`);
+});
+```
+
 </CodeGroup>
 
 The `prefetched` event is not cancelable.
@@ -961,6 +1204,14 @@ router.on("live", (event) => {
 
 ```js Svelte icon="s"
 import { router } from "@inertiajs/svelte";
+
+router.on("live", (event) => {
+  console.log(`Refreshing ${event.detail.props.join(", ")}`);
+});
+```
+
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
 
 router.on("live", (event) => {
   console.log(`Refreshing ${event.detail.props.join(", ")}`);

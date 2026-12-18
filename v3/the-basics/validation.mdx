@@ -5,6 +5,7 @@ title: Validation
 import { GoSpecific } from "/snippets/go-specific.jsx";
 import { PhpSpecific } from "/snippets/php-specific.jsx";
 import { RustSpecific } from "/snippets/rust-specific.jsx";
+import { SolidSpecific } from "/snippets/solid-specific.jsx";
 
 ## How It Works
 
@@ -140,9 +141,77 @@ export default function Edit() {
 </form>
 ```
 
+```jsx Solid icon="cube"
+import { Show, createStore } from "solid-js";
+import { router, usePage } from "@inertiajs/solid";
+
+export default function Edit() {
+  const page = usePage();
+
+  const [values, setValues] = createStore({
+    first_name: "",
+    last_name: "",
+    email: "",
+  });
+
+  function handleInput(e) {
+    const { id, value } = e.currentTarget;
+    setValues((v) => {
+      v[id] = value;
+    });
+  }
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    router.post("/users", { ...values });
+  }
+
+  return (
+    <form onSubmit={handleSubmit}>
+      <label for="first_name">First name:</label>
+      <input
+        id="first_name"
+        value={values.first_name}
+        onInput={handleInput}
+      />
+      <Show when={page.props.errors.first_name}>
+        <div>{page.props.errors.first_name}</div>
+      </Show>
+      <label for="last_name">Last name:</label>
+      <input
+        id="last_name"
+        value={values.last_name}
+        onInput={handleInput}
+      />
+      <Show when={page.props.errors.last_name}>
+        <div>{page.props.errors.last_name}</div>
+      </Show>
+      <label for="email">Email:</label>
+      <input
+        id="email"
+        value={values.email}
+        onInput={handleInput}
+      />
+      <Show when={page.props.errors.email}>
+        <div>{page.props.errors.email}</div>
+      </Show>
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
+
 </CodeGroup>
 
 When using the Vue adapters, you may also access the errors via the `$page.props.errors` object.
+
+<SolidSpecific>
+
+<Note>
+  In Solid, `page.props.errors` (from `usePage()` or your page component's `props.errors`) is a Solid store proxy that preserves object identity across updates. Do not destructure `usePage()` or component `props`, and in `createEffect` track specific keys (such as `() => page.props.errors.email`) or `{ ...page.props.errors }` rather than `() => page.props.errors`.
+</Note>
+
+</SolidSpecific>
 
 ### Multiple Errors Per Field
 
@@ -201,6 +270,12 @@ When enabled, each field will contain an array of error strings instead of a sin
 {/each}
 ```
 
+```jsx Solid icon="cube"
+<For each={props.errors.email}>
+  {(error) => <p>{error}</p>}
+</For>
+```
+
 </CodeGroup>
 
 You may [configure TypeScript](/v3/advanced/typescript#error-values) to expect arrays instead of strings.
@@ -249,6 +324,18 @@ router.post("/users", data, {
 
 ```js Svelte icon="s"
 import { router } from "@inertiajs/svelte";
+
+router.post("/companies", data, {
+  errorBag: "createCompany",
+});
+
+router.post("/users", data, {
+  errorBag: "createUser",
+});
+```
+
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
 
 router.post("/companies", data, {
   errorBag: "createCompany",

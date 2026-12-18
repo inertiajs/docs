@@ -3,10 +3,11 @@ title: Client-Side Setup
 ---
 
 import { ReactSpecific } from "/snippets/react-specific.jsx"
+import { SolidSpecific } from "/snippets/solid-specific.jsx";
 import { SvelteSpecific } from "/snippets/svelte-specific.jsx"
 import { VueSpecific } from "/snippets/vue-specific.jsx"
 
-Once you have your [server-side framework configured](/v3/installation/server-side-setup), you then need to set up your client-side framework. Inertia currently provides support for React, Vue, and Svelte.
+Once you have your [server-side framework configured](/v3/installation/server-side-setup), you then need to set up your client-side framework. Inertia currently provides support for React, Vue, Svelte, and Solid.
 
 ## Prerequisites
 
@@ -23,6 +24,10 @@ npm install react react-dom @vitejs/plugin-react
 
 ```bash Svelte icon="s"
 npm install svelte @sveltejs/vite-plugin-svelte
+```
+
+```bash Solid icon="cube"
+npm install solid-js @solidjs/web @solidjs/vite-plugin
 ```
 </CodeGroup>
 
@@ -76,7 +81,27 @@ export default defineConfig({
     ],
 })
 ```
+
+```js Solid icon="cube"
+import { defineConfig } from 'vite'
+import laravel from 'laravel-vite-plugin'
+import solid from '@solidjs/vite-plugin'
+
+export default defineConfig({
+    plugins: [
+        laravel({
+            input: ['resources/js/app.jsx'],
+            refresh: true,
+        }),
+        solid(),
+    ],
+})
+```
 </CodeGroup>
+
+<SolidSpecific>
+The Solid adapter requires SolidJS 2.0 (`solid-js` and `@solidjs/web` `^2.0.0`). If you plan to use [server-side rendering](/v3/advanced/server-side-rendering), pass `{ ssr: true }` to `solid({ ssr: true })`.
+</SolidSpecific>
 
 For more information on configuring these plugins, consult Laravel's [Vite documentation](https://laravel.com/docs/vite#vue).
 
@@ -99,6 +124,10 @@ The `@inertiajs/vite` plugin supports Vite 7 and Vite 8.
 
         ```bash Svelte icon="s"
         npm install @inertiajs/svelte @inertiajs/vite
+        ```
+
+        ```bash Solid icon="cube"
+        npm install @inertiajs/solid @inertiajs/vite
         ```
         </CodeGroup>
     </Step>
@@ -144,6 +173,12 @@ The `@inertiajs/vite` plugin supports Vite 7 and Vite 8.
 
         createInertiaApp()
         ```
+
+        ```jsx Solid icon="cube"
+        import { createInertiaApp } from '@inertiajs/solid'
+
+        createInertiaApp()
+        ```
         </CodeGroup>
 
         The plugin generates a default resolver that looks for pages in both `./pages` and `./Pages` directories, and the app mounts automatically.
@@ -183,6 +218,13 @@ createInertiaApp({
 ```
 
 ```js Svelte icon="s"
+createInertiaApp({
+    pages: './AppPages',
+    // ...
+})
+```
+
+```jsx Solid icon="cube"
 createInertiaApp({
     pages: './AppPages',
     // ...
@@ -260,6 +302,21 @@ createInertiaApp({
 })
 ```
 
+```jsx Solid icon="cube"
+import { createInertiaApp } from '@inertiajs/solid'
+import { ThemeProvider } from './ThemeProvider'
+
+createInertiaApp({
+    withApp(app) {
+        return (
+            <ThemeProvider>
+                {app()}
+            </ThemeProvider>
+        )
+    },
+})
+```
+
 </CodeGroup>
 
 <VueSpecific>
@@ -273,6 +330,10 @@ The callback receives the React element and must return a new element. This is w
 <SvelteSpecific>
 The callback receives a `Map` that serves as Svelte's component context. Values set here are accessible in your components via `getContext()`.
 </SvelteSpecific>
+
+<SolidSpecific>
+The callback receives a lazy thunk (`() => JSX.Element`) rather than an already-evaluated element, so calling `{app()}` inside your providers ensures Solid instantiates the Inertia app under their reactive context and error boundaries.
+</SolidSpecific>
 
 A second argument provides the current rendering environment via `ssr`, allowing you to conditionally apply logic based on where the app is running.
 
@@ -314,6 +375,18 @@ createInertiaApp({
 })
 ```
 
+```jsx Solid icon="cube"
+createInertiaApp({
+    withApp(app, { ssr }) {
+        if (!ssr) {
+            return <BrowserProvider>{app()}</BrowserProvider>
+        }
+
+        return app()
+    },
+})
+```
+
 </CodeGroup>
 
 The second argument also includes the current `page` object, giving you access to the component name, URL, version, and shared props before the app renders. This is useful for configuring plugins or providers with server-driven state, such as the user's locale.
@@ -344,6 +417,14 @@ createInertiaApp({
 createInertiaApp({
     withApp(context, { page }) {
         context.set('locale', page.props.locale)
+    },
+})
+```
+
+```jsx Solid icon="cube"
+createInertiaApp({
+    withApp(app, { page }) {
+        return <I18nProvider locale={page.props.locale}>{app()}</I18nProvider>
     },
 })
 ```
@@ -428,6 +509,21 @@ createInertiaApp({
 })
 ```
 
+```jsx Solid icon="cube"
+import { createInertiaApp } from '@inertiajs/solid'
+import { render } from '@solidjs/web'
+
+createInertiaApp({
+    resolve: name => {
+        const pages = import.meta.glob('./Pages/**/*.jsx')
+        return pages[`./Pages/${name}.jsx`]()
+    },
+    setup({ el, App, props }) {
+        render(() => <App {...props} />, el)
+    },
+})
+```
+
 </CodeGroup>
 
 By default, page components are lazy-loaded, splitting each page into its own bundle. To eagerly bundle all pages into a single file instead, see the [code splitting](/v3/advanced/code-splitting) documentation.
@@ -456,15 +552,23 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers'
 resolve: name => resolvePageComponent(`./Pages/${name}.svelte`, import.meta.glob('./Pages/**/*.svelte')),
 ```
 
+```js Solid icon="cube"
+import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers'
+
+resolve: name => resolvePageComponent(`./Pages/${name}.jsx`, import.meta.glob('./Pages/**/*.jsx')),
+```
+
 </CodeGroup>
 
 </PhpSpecific>
 
-### React Children Callback
+### React & Solid Children Callback
 
-The React `App` component accepts a `children` callback for rendering components next to every page. Unlike the [`withApp`](#customizing-the-app) callback, these components render inside the `App`, so they may use hooks like `usePage()`.
+The React and Solid `App` components accept a `children` callback for rendering components next to every page. Unlike the [`withApp`](#customizing-the-app) callback, these components render inside the `App`, so they may use hooks like `usePage()`.
 
-```jsx
+<CodeGroup>
+
+```jsx React icon="react"
 createInertiaApp({
     // ...
     setup({ el, App, props }) {
@@ -481,6 +585,29 @@ createInertiaApp({
     },
 })
 ```
+
+```jsx Solid icon="cube"
+createInertiaApp({
+    // ...
+    setup({ el, App, props }) {
+        render(
+            () => (
+                <App {...props}>
+                    {({ renderPage }) => (
+                        <>
+                            {renderPage()}
+                            <Toaster />
+                        </>
+                    )}
+                </App>
+            ),
+            el
+        )
+    },
+})
+```
+
+</CodeGroup>
 
 The `renderPage` function renders the current page with its [persistent layouts](/v3/the-basics/layouts#persistent-layouts) and [layout props](/v3/the-basics/layouts#layout-props).
 
@@ -567,6 +694,23 @@ config.set({
 const duration = config.get("form.recentlySuccessfulDuration");
 ```
 
+```js Solid icon="cube"
+import { config } from "@inertiajs/solid";
+
+// Set a single value using dot notation...
+config.set("form.recentlySuccessfulDuration", 1000);
+config.set("prefetch.cacheFor", "5m");
+
+// Set multiple values at once...
+config.set({
+  "form.recentlySuccessfulDuration": 1000,
+  "prefetch.cacheFor": "5m",
+});
+
+// Get a configuration value...
+const duration = config.get("form.recentlySuccessfulDuration");
+```
+
 </CodeGroup>
 
 ## Defining a Root Element
@@ -592,6 +736,10 @@ createInertiaApp({
   // ...
 });
 ```
+
+<SolidSpecific>
+When using [server-side rendering](/v3/advanced/server-side-rendering), the `nonce` is also automatically passed to Solid's `generateHydrationScript()` so the injected hydration script complies with your CSP.
+</SolidSpecific>
 
 ## HTTP Client
 
@@ -676,6 +824,27 @@ removeRequestHandler()
 
 ```js Svelte icon="s"
 import { http } from '@inertiajs/svelte'
+
+const removeRequestHandler = http.onRequest((config) => {
+  config.headers['X-Custom-Header'] = 'value'
+  return config
+})
+
+const removeResponseHandler = http.onResponse((response) => {
+  console.log('Response status:', response.status)
+  return response
+})
+
+const removeErrorHandler = http.onError((error) => {
+  console.error('Request failed:', error)
+})
+
+// Remove a handler when it's no longer needed...
+removeRequestHandler()
+```
+
+```js Solid icon="cube"
+import { http } from '@inertiajs/solid'
 
 const removeRequestHandler = http.onRequest((config) => {
   config.headers['X-Custom-Header'] = 'value'

@@ -38,6 +38,14 @@ router.visit(url, {
 });
 ```
 
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
+
+router.visit(url, {
+  only: ["users"],
+});
+```
+
 </CodeGroup>
 
 ## Except Certain Props
@@ -70,6 +78,14 @@ router.visit(url, {
 });
 ```
 
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
+
+router.visit(url, {
+  except: ["users"],
+});
+```
+
 </CodeGroup>
 
 ## Router Shorthand
@@ -92,6 +108,12 @@ router.reload({ only: ["users"] });
 
 ```js Svelte icon="s"
 import { router } from "@inertiajs/svelte";
+
+router.reload({ only: ["users"] });
+```
+
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
 
 router.reload({ only: ["users"] });
 ```
@@ -124,6 +146,14 @@ import { inertia, Link } from '@inertiajs/svelte'
 <a href="/users?active=true" use:inertia={{ only: ['users'] }}>Show active</a>
 
 <Link href="/users?active=true" only={['users']}>Show active</Link>
+```
+
+```jsx Solid icon="cube"
+import { Link } from "@inertiajs/solid";
+
+<Link href="/users?active=true" only={["users"]}>
+  Show active
+</Link>;
 ```
 
 </CodeGroup>
@@ -291,6 +321,15 @@ router.reload({
 
 ```js Svelte icon="s"
 import { router } from '@inertiajs/svelte'
+
+router.reload({
+    only: ['posts'],
+    preserveErrors: true,
+})
+```
+
+```js Solid icon="cube"
+import { router } from '@inertiajs/solid'
 
 router.reload({
     only: ['posts'],

@@ -145,6 +145,13 @@ export default function Show({ id }) {
 <!-- User 900719925474099988 -->
 ```
 
+```jsx Solid icon="cube"
+export default function Show(props) {
+  return <p>User {String(props.id)}</p>;
+  // User 900719925474099988
+}
+```
+
 </CodeGroup>
 
 Integers within the safe range are left as regular numbers, so only the values that need it become a `BigInt`. The same prop may therefore arrive as a number or a `BigInt`, depending on its value. [Flash data](/v3/data-props/flash-data) receives the same treatment as props.

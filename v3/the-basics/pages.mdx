@@ -4,6 +4,7 @@ title: Pages
 
 import { ClientSpecific } from "/snippets/client-specific.jsx";
 import { ReactSpecific } from "/snippets/react-specific.jsx";
+import { SolidSpecific } from "/snippets/solid-specific.jsx";
 import { SvelteSpecific } from "/snippets/svelte-specific.jsx";
 import { VueSpecific } from "/snippets/vue-specific.jsx";
 
@@ -13,7 +14,7 @@ In addition, all of the data needed for the page can be retrieved before the pag
 
 ## Creating Pages
 
-Inertia pages are simply JavaScript components. If you have ever written a Vue, React, or Svelte component, you will feel right at home. As you can see in the example below, pages receive data from your application's controllers or handlers as props.
+Inertia pages are simply JavaScript components. If you have ever written a Vue, React, Svelte, or Solid component, you will feel right at home. As you can see in the example below, pages receive data from your application's controllers or handlers as props.
 
 <CodeGroup>
 
@@ -66,7 +67,28 @@ export default function Welcome({ user }) {
 </Layout>
 ```
 
+```jsx Solid icon="cube"
+import Layout from "./Layout";
+import { Head } from "@inertiajs/solid";
+
+export default function Welcome(props) {
+  return (
+    <Layout>
+      <Head title="Welcome" />
+      <h1>Welcome</h1>
+      <p>Hello {props.user.name}, welcome to your first Inertia app!</p>
+    </Layout>
+  );
+}
+```
+
 </CodeGroup>
+
+<SolidSpecific>
+
+Never destructure page component `props` in Solid 2.0. Props are reactive getters, so destructuring breaks reactivity across visits—always read them through `props` (for example, `props.user.name`).
+
+</SolidSpecific>
 
 <ClientSpecific>
   Given the page above, you can render the page by returning an [Inertia
@@ -74,7 +96,8 @@ export default function Welcome({ user }) {
   example, let's assume this page is stored at{" "}
   <VueSpecific>`resources/js/Pages/User/Show.vue`</VueSpecific>
   <ReactSpecific>`resources/js/Pages/User/Show.jsx`</ReactSpecific>
-  <SvelteSpecific>`resources/js/Pages/User/Show.svelte`</SvelteSpecific>within a
+  <SvelteSpecific>`resources/js/Pages/User/Show.svelte`</SvelteSpecific>
+  <SolidSpecific>`resources/js/Pages/User/Show.jsx`</SolidSpecific> within a
   Laravel application.
 </ClientSpecific>
 

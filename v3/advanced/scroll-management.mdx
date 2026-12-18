@@ -32,6 +32,12 @@ import { router } from "@inertiajs/svelte";
 router.visit(url, { preserveScroll: true });
 ```
 
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
+
+router.visit(url, { preserveScroll: true });
+```
+
 </CodeGroup>
 
 If you'd like to only preserve the scroll position if the response includes validation errors, set the `preserveScroll` option to "errors".
@@ -52,6 +58,12 @@ router.visit(url, { preserveScroll: "errors" });
 
 ```js Svelte icon="s"
 import { router } from "@inertiajs/svelte";
+
+router.visit(url, { preserveScroll: "errors" });
+```
+
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
 
 router.visit(url, { preserveScroll: "errors" });
 ```
@@ -86,6 +98,14 @@ router.post("/users", data, {
 });
 ```
 
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
+
+router.post("/users", data, {
+  preserveScroll: (page) => page.props.someProp === "value",
+});
+```
+
 </CodeGroup>
 
 When using an [Inertia link](/v3/the-basics/links), you can preserve the scroll position using the `preserveScroll` prop.
@@ -112,6 +132,14 @@ import { inertia, Link } from '@inertiajs/svelte'
 <a href="/" use:inertia={{ preserveScroll: true }}>Home</a>
 
 <Link href="/" preserveScroll>Home</Link>
+```
+
+```jsx Solid icon="cube"
+import { Link } from "@inertiajs/solid";
+
+<Link preserveScroll href="/">
+  Home
+</Link>
 ```
 
 </CodeGroup>

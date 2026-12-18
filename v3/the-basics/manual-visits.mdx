@@ -126,6 +126,46 @@ router.visit(url, {
 });
 ```
 
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
+
+router.visit(url, {
+  method: "get",
+  data: {},
+  replace: false,
+  preserveState: false,
+  preserveScroll: false,
+  only: [],
+  except: [],
+  headers: {},
+  errorBag: null,
+  forceFormData: false,
+  queryStringArrayFormat: "brackets",
+  async: false,
+  showProgress: true,
+  fresh: false,
+  reset: [],
+  preserveUrl: false,
+  prefetch: false,
+  preserveErrors: false,
+  viewTransition: false,
+  component: null,
+  pageProps: null,
+  onCancelToken: (cancelToken) => {},
+  onCancel: () => {},
+  onBefore: (visit) => {},
+  onStart: (visit) => {},
+  onProgress: (progress) => {},
+  onSuccess: (page) => {},
+  onError: (errors) => {},
+  onHttpException: (response) => {},
+  onNetworkError: (error) => {},
+  onFinish: (visit) => {},
+  onPrefetching: () => {},
+  onPrefetched: () => {},
+});
+```
+
 </CodeGroup>
 
 However, it's generally more convenient to use one of Inertia's shortcut request methods. These methods share all the same options as `router.visit()`.
@@ -168,6 +208,18 @@ router.query(url, data, options);
 router.reload(options); // Uses the current URL
 ```
 
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
+
+router.get(url, data, options);
+router.post(url, data, options);
+router.put(url, data, options);
+router.patch(url, data, options);
+router.delete(url, options);
+router.query(url, data, options);
+router.reload(options); // Uses the current URL
+```
+
 </CodeGroup>
 
 The `reload()` method is a convenient, shorthand method that automatically visits the current page with `preserveState` and `preserveScroll` both set to `true`, making it the perfect method to invoke when you just want to reload the current page's data.
@@ -192,6 +244,12 @@ router.visit(url, { method: "post" });
 
 ```js Svelte icon="s"
 import { router } from "@inertiajs/svelte";
+
+router.visit(url, { method: "post" });
+```
+
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
 
 router.visit(url, { method: "post" });
 ```
@@ -239,6 +297,15 @@ router.query("/products", {
 });
 ```
 
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
+
+router.query("/products", {
+  categories: ["Keyboards", "Monitors"],
+  price: { min: 100, max: 500 },
+});
+```
+
 </CodeGroup>
 
 As with other non-`GET` visits, `QUERY` visits [preserve component state](#state-preservation) by default. The data isn't part of the URL, so refreshing the page or sharing its link loses the filters. `GET` remains the better choice for filters that users should be able to bookmark or share.
@@ -278,6 +345,15 @@ router.post(store());
 router.delete(destroy(1));
 ```
 
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
+import { show } from "App/Http/Controllers/UserController";
+
+router.visit(show(1));
+router.post(store());
+router.delete(destroy(1));
+```
+
 </CodeGroup>
 
 If you provide both a Wayfinder object and specify the `method` option, the `method` option will take precedence.
@@ -300,6 +376,13 @@ router.visit(update(1), { method: "patch" });
 
 ```js Svelte icon="s"
 import { router } from "@inertiajs/svelte";
+import { update } from "App/Http/Controllers/UserController";
+
+router.visit(update(1), { method: "patch" });
+```
+
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
 import { update } from "App/Http/Controllers/UserController";
 
 router.visit(update(1), { method: "patch" });
@@ -349,6 +432,18 @@ router.visit("/users", {
 });
 ```
 
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
+
+router.visit("/users", {
+  method: "post",
+  data: {
+    name: "John Doe",
+    email: "john.doe@example.com",
+  },
+});
+```
+
 </CodeGroup>
 
 For convenience, the `get()`, `post()`, `put()`, `patch()`, and `query()` methods all accept `data` as their second argument.
@@ -375,6 +470,15 @@ router.post("/users", {
 
 ```js Svelte icon="s"
 import { router } from "@inertiajs/svelte";
+
+router.post("/users", {
+  name: "John Doe",
+  email: "john.doe@example.com",
+});
+```
+
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
 
 router.post("/users", {
   name: "John Doe",
@@ -412,6 +516,16 @@ router.post("/users", data, {
 
 ```js Svelte icon="s"
 import { router } from "@inertiajs/svelte";
+
+router.post("/users", data, {
+  headers: {
+    "Custom-Header": "value",
+  },
+});
+```
+
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
 
 router.post("/users", data, {
   headers: {
@@ -486,6 +600,24 @@ createInertiaApp({
 });
 ```
 
+```js Solid icon="cube"
+import { createInertiaApp } from "@inertiajs/solid";
+
+createInertiaApp({
+  // ...
+  defaults: {
+    visitOptions: (href, options) => {
+      return {
+        headers: {
+          ...options.headers,
+          "X-Custom-Header": "value",
+        },
+      };
+    },
+  },
+});
+```
+
 </CodeGroup>
 
 ## File Uploads
@@ -518,6 +650,14 @@ router.post("/companies", data, {
 });
 ```
 
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
+
+router.post("/companies", data, {
+  forceFormData: true,
+});
+```
+
 </CodeGroup>
 
 For more information on uploading files, check out the dedicated [file uploads](/v3/the-basics/file-uploads) documentation.
@@ -542,6 +682,12 @@ router.get("/users", { search: "John" }, { replace: true });
 
 ```js Svelte icon="s"
 import { router } from "@inertiajs/svelte";
+
+router.get("/users", { search: "John" }, { replace: true });
+```
+
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
 
 router.get("/users", { search: "John" }, { replace: true });
 ```
@@ -610,6 +756,24 @@ router.push({
 });
 ```
 
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
+
+router.push({
+  url: "/users",
+  component: "Users",
+  props: { search: "John" },
+  clearHistory: false,
+  encryptHistory: false,
+  preserveScroll: false,
+  preserveState: false,
+  errorBag: null,
+  onSuccess: (page) => {},
+  onError: (errors) => {},
+  onFinish: (visit) => {},
+});
+```
+
 </CodeGroup>
 
 All of the parameters are optional. By default, all passed parameters (except `errorBag`) will be merged with the current page. This means you are responsible for overriding the current page's URL, component, and props.
@@ -648,6 +812,16 @@ router.replace({
 });
 ```
 
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
+
+router.push({ url: "/users", component: "Users" });
+
+router.replace({
+  props: (currentProps) => ({ ...currentProps, search: "John" }),
+});
+```
+
 </CodeGroup>
 
 The function also receives [once props](/v3/data-props/once-props) as a second argument. This is useful when you want to replace all regular props while still preserving once props.
@@ -672,6 +846,14 @@ router.replace({
 
 ```js Svelte icon="s"
 import { router } from "@inertiajs/svelte";
+
+router.replace({
+  props: (currentProps, onceProps) => ({ ...onceProps, search: "John" }),
+});
+```
+
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
 
 router.replace({
   props: (currentProps, onceProps) => ({ ...onceProps, search: "John" }),
@@ -737,6 +919,19 @@ router.appendToProp("messages", { id: 4, text: "New message" });
 router.prependToProp("tags", "urgent");
 ```
 
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
+
+// Replace a prop value...
+router.replaceProp("user.name", "Jane Smith");
+
+// Append to an array prop...
+router.appendToProp("messages", { id: 4, text: "New message" });
+
+// Prepend to an array prop...
+router.prependToProp("tags", "urgent");
+```
+
 </CodeGroup>
 
 All three methods support dot notation for nested props and can accept a callback function that receives the current value as the first argument and the current page props as the second argument.
@@ -767,6 +962,17 @@ router.prependToProp('notifications', (current, props) => {
 
 ```js Svelte icon="s"
 import { router } from '@inertiajs/svelte'
+
+router.prependToProp('notifications', (current, props) => {
+    return {
+        id: Date.now(),
+        message: `Hello ${props.user.name}`,
+    }
+})
+```
+
+```js Solid icon="cube"
+import { router } from '@inertiajs/solid'
 
 router.prependToProp('notifications', (current, props) => {
     return {
@@ -808,6 +1014,12 @@ import { router } from "@inertiajs/svelte";
 router.get("/users", { search: "John" }, { preserveState: true });
 ```
 
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
+
+router.get("/users", { search: "John" }, { preserveState: true });
+```
+
 </CodeGroup>
 
 If you'd like to only preserve state if the response includes validation errors, set the `preserveState` option to "errors".
@@ -828,6 +1040,12 @@ router.get("/users", { search: "John" }, { preserveState: "errors" });
 
 ```js Svelte icon="s"
 import { router } from "@inertiajs/svelte";
+
+router.get("/users", { search: "John" }, { preserveState: "errors" });
+```
+
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
 
 router.get("/users", { search: "John" }, { preserveState: "errors" });
 ```
@@ -862,6 +1080,14 @@ router.post("/users", data, {
 });
 ```
 
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
+
+router.post("/users", data, {
+  preserveState: (page) => page.props.someProp === "value",
+});
+```
+
 </CodeGroup>
 
 ## Scroll Preservation
@@ -890,6 +1116,12 @@ import { router } from "@inertiajs/svelte";
 router.visit(url, { preserveScroll: true });
 ```
 
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
+
+router.visit(url, { preserveScroll: true });
+```
+
 </CodeGroup>
 
 If you'd like to only preserve the scroll position if the response includes validation errors, set the `preserveScroll` option to "errors".
@@ -910,6 +1142,12 @@ router.visit(url, { preserveScroll: "errors" });
 
 ```js Svelte icon="s"
 import { router } from "@inertiajs/svelte";
+
+router.visit(url, { preserveScroll: "errors" });
+```
+
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
 
 router.visit(url, { preserveScroll: "errors" });
 ```
@@ -944,6 +1182,14 @@ router.post("/users", data, {
 });
 ```
 
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
+
+router.post("/users", data, {
+  preserveScroll: (page) => page.props.someProp === "value",
+});
+```
+
 </CodeGroup>
 
 For more information regarding this feature, please consult the [scroll management](/v3/advanced/scroll-management) documentation.
@@ -968,6 +1214,12 @@ router.get("/users", { search: "John" }, { only: ["users"] });
 
 ```js Svelte icon="s"
 import { router } from "@inertiajs/svelte";
+
+router.get("/users", { search: "John" }, { only: ["users"] });
+```
+
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
 
 router.get("/users", { search: "John" }, { only: ["users"] });
 ```
@@ -1000,6 +1252,12 @@ import { router } from "@inertiajs/svelte";
 router.visit("/another-page", { viewTransition: true });
 ```
 
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
+
+router.visit("/another-page", { viewTransition: true });
+```
+
 </CodeGroup>
 
 ## Visit Cancellation
@@ -1024,6 +1282,13 @@ router.cancelAll();
 
 ```js Svelte icon="s"
 import { router } from "@inertiajs/svelte";
+
+// Cancel all in-flight requests...
+router.cancelAll();
+```
+
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
 
 // Cancel all in-flight requests...
 router.cancelAll();
@@ -1081,6 +1346,19 @@ router.post("/users", data, {
 
 // Cancel the visit...
 this.cancelToken.cancel();
+```
+
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
+
+let cancelToken;
+
+router.post("/users", data, {
+  onCancelToken: (token) => (cancelToken = token),
+});
+
+// Cancel the visit...
+cancelToken?.cancel();
 ```
 
 </CodeGroup>
@@ -1147,6 +1425,24 @@ router.post("/users", data, {
 });
 ```
 
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
+
+router.post("/users", data, {
+  onBefore: (visit) => {},
+  onStart: (visit) => {},
+  onProgress: (progress) => {},
+  onSuccess: (page) => {},
+  onError: (errors) => {},
+  onHttpException: (response) => {},
+  onNetworkError: (error) => {},
+  onCancel: () => {},
+  onFinish: (visit) => {},
+  onPrefetching: () => {},
+  onPrefetched: () => {},
+});
+```
+
 </CodeGroup>
 
 Returning `false` from the `onBefore()` callback will cause the visit to be canceled. Returning `false` from `onHttpException()` or `onNetworkError()` will prevent the corresponding [global event](/v3/advanced/events) from being fired and its default behavior.
@@ -1171,6 +1467,14 @@ router.delete(`/users/${user.id}`, {
 
 ```js Svelte icon="s"
 import { router } from '@inertiajs/svelte'
+
+router.delete(`/users/${user.id}`, {
+    onBefore: () => confirm('Are you sure you want to delete this user?'),
+})
+```
+
+```js Solid icon="cube"
+import { router } from '@inertiajs/solid'
 
 router.delete(`/users/${user.id}`, {
     onBefore: () => confirm('Are you sure you want to delete this user?'),
@@ -1223,6 +1527,22 @@ router.post(url, {
         return Promise.all([
             this.firstTask(),
             this.secondTask()
+        ])
+    },
+    onFinish: visit => {
+        // Not called until firstTask() and secondTask() have finished
+    },
+})
+```
+
+```js Solid icon="cube"
+import { router } from '@inertiajs/solid'
+
+router.post(url, data, {
+    onSuccess: () => {
+        return Promise.all([
+            firstTask(),
+            secondTask()
         ])
     },
     onFinish: visit => {

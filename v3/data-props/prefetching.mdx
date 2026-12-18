@@ -2,6 +2,8 @@
 title: Prefetching
 ---
 
+import { SolidSpecific } from "/snippets/solid-specific.jsx";
+
 Inertia supports prefetching data for pages that are likely to be visited next. This can be useful for improving the perceived performance of your app by allowing the data to be fetched in the background while the user is still interacting with the current page.
 
 ## Link Prefetching
@@ -28,6 +30,14 @@ import { Link } from "@inertiajs/react";
 import { inertia } from '@inertiajs/svelte'
 
 <a href="/users" use:inertia={{ prefetch: true }}>Users</a>
+```
+
+```jsx Solid icon="cube"
+import { Link } from "@inertiajs/solid";
+
+<Link href="/users" prefetch>
+  Users
+</Link>;
 ```
 
 </CodeGroup>
@@ -60,6 +70,14 @@ import { inertia } from '@inertiajs/svelte'
 <a href="/users" use:inertia={{ prefetch: true, cacheFor: 5000 }}>Users</a>
 ```
 
+```jsx Solid icon="cube"
+import { Link } from '@inertiajs/solid'
+
+<Link href="/users" prefetch cacheFor="1m">Users</Link>
+<Link href="/users" prefetch cacheFor="10s">Users</Link>
+<Link href="/users" prefetch cacheFor={5000}>Users</Link>
+```
+
 </CodeGroup>
 
 Instead of prefetching on hover, you can also start prefetching on `mousedown` by passing the `click` value to the `prefetch` prop.
@@ -84,6 +102,14 @@ import { Link } from "@inertiajs/react";
 import { inertia } from '@inertiajs/svelte'
 
 <a href="/users" use:inertia={{ prefetch: 'click' }}>Users</a>
+```
+
+```jsx Solid icon="cube"
+import { Link } from "@inertiajs/solid";
+
+<Link href="/users" prefetch="click">
+  Users
+</Link>;
 ```
 
 </CodeGroup>
@@ -112,6 +138,14 @@ import { inertia } from '@inertiajs/svelte'
 <a href="/users" use:inertia={{ prefetch: 'mount' }}>Users</a>
 ```
 
+```jsx Solid icon="cube"
+import { Link } from "@inertiajs/solid";
+
+<Link href="/users" prefetch="mount">
+  Users
+</Link>;
+```
+
 </CodeGroup>
 
 You can also combine prefetch strategies by passing an array of values to the `prefetch` prop.
@@ -136,6 +170,14 @@ import { Link } from "@inertiajs/react";
 import { inertia } from '@inertiajs/svelte'
 
 <a href="/users" use:inertia={{ prefetch: ['mount', 'hover'] }}>Users</a>
+```
+
+```jsx Solid icon="cube"
+import { Link } from "@inertiajs/solid";
+
+<Link href="/users" prefetch={["mount", "hover"]}>
+  Users
+</Link>;
 ```
 
 </CodeGroup>
@@ -166,6 +208,14 @@ import { Link } from "@inertiajs/react";
 import { Link } from '@inertiajs/svelte'
 
 <Link href="/products" method="query" data={{ brand: 'Acme' }} prefetch>Acme products</Link>
+```
+
+```jsx Solid icon="cube"
+import { Link } from "@inertiajs/solid";
+
+<Link href="/products" method="query" data={{ brand: "Acme" }} prefetch>
+  Acme products
+</Link>;
 ```
 
 </CodeGroup>
@@ -208,7 +258,21 @@ import { usePrefetch } from "@inertiajs/svelte";
 const { lastUpdatedAt, isPrefetching, isPrefetched, flush } = usePrefetch();
 ```
 
+```js Solid icon="cube"
+import { usePrefetch } from "@inertiajs/solid";
+
+const prefetch = usePrefetch();
+// Read prefetch.lastUpdatedAt, prefetch.isPrefetching, prefetch.isPrefetched
+// Call prefetch.flush()
+```
+
 </CodeGroup>
+
+<SolidSpecific>
+<Note>
+  `usePrefetch()` returns `{ lastUpdatedAt, isPrefetching, isPrefetched, flush }` with reactive getters. Do not destructure `lastUpdatedAt`, `isPrefetching`, or `isPrefetched` — keep the returned object (`const prefetch = usePrefetch()`) and access `prefetch.isPrefetching`, `prefetch.isPrefetched`, and `prefetch.lastUpdatedAt` inside JSX, `createMemo()`, or a split `createEffect(compute, apply)`.
+</Note>
+</SolidSpecific>
 
 You can also pass visit options when you need to differentiate between different request configurations for the same URL.
 
@@ -234,6 +298,14 @@ const { lastUpdatedAt, isPrefetching, isPrefetched, flush } = usePrefetch({
 import { usePrefetch } from "@inertiajs/svelte";
 
 const { lastUpdatedAt, isPrefetching, isPrefetched, flush } = usePrefetch({
+  headers: { "X-Custom-Header": "value" },
+});
+```
+
+```js Solid icon="cube"
+import { usePrefetch } from "@inertiajs/solid";
+
+const prefetch = usePrefetch({
   headers: { "X-Custom-Header": "value" },
 });
 ```
@@ -273,6 +345,13 @@ import { inertia } from '@inertiajs/svelte'
 
 <a href="/users" use:inertia={{ prefetch: true, cacheTags: 'users' }}>Users</a>
 <a href="/dashboard" use:inertia={{ prefetch: true, cacheTags: ['dashboard', 'stats'] }}>Dashboard</a>
+```
+
+```jsx Solid icon="cube"
+import { Link } from '@inertiajs/solid'
+
+<Link href="/users" prefetch cacheTags="users">Users</Link>
+<Link href="/dashboard" prefetch cacheTags={['dashboard', 'stats']}>Dashboard</Link>
 ```
 
 </CodeGroup>
@@ -336,6 +415,12 @@ import { router } from "@inertiajs/svelte";
 router.on("navigate", () => router.flushAll());
 ```
 
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
+
+router.on("navigate", () => router.flushAll());
+```
+
 </CodeGroup>
 
 ### Invalidate on Requests
@@ -390,6 +475,24 @@ export default () => (
 </Form>
 ```
 
+```jsx Solid icon="cube"
+import { Form } from "@inertiajs/solid";
+
+export default function CreateUser() {
+  return (
+    <Form
+      action="/users"
+      method="post"
+      invalidateCacheTags={["users", "dashboard"]}
+    >
+      <input type="text" name="name" />
+      <input type="email" name="email" />
+      <button type="submit">Create User</button>
+    </Form>
+  );
+}
+```
+
 </CodeGroup>
 
 When using the `useForm` helper, you can include `invalidateCacheTags` in the visit options.
@@ -442,6 +545,22 @@ function submit() {
 }
 ```
 
+```js Solid icon="cube"
+import { useForm } from "@inertiajs/solid";
+
+const form = useForm({
+  name: "",
+  email: "",
+});
+
+function submit(e) {
+  e.preventDefault();
+  form.post("/users", {
+    invalidateCacheTags: ["users", "dashboard"],
+  });
+}
+```
+
 </CodeGroup>
 
 You can also invalidate cache tags with programmatic visits by including `invalidateCacheTags` in the options.
@@ -482,6 +601,14 @@ import { Link } from "@inertiajs/react";
 import { inertia } from '@inertiajs/svelte'
 
 <a href="/users" use:inertia={{ prefetch: true, cacheFor: ['30s', '1m'] }}>Users</a>
+```
+
+```jsx Solid icon="cube"
+import { Link } from "@inertiajs/solid";
+
+<Link href="/users" prefetch cacheFor={["30s", "1m"]}>
+  Users
+</Link>;
 ```
 
 </CodeGroup>
