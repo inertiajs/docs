@@ -142,6 +142,12 @@ import { Link } from '@inertiajs/svelte'
 <Link href="/article/old-slug#section">View section</Link>
 ```
 
+```jsx Solid icon="cube"
+import { Link } from "@inertiajs/solid";
+
+<Link href="/article/old-slug#section">View section</Link>;
+```
+
 </CodeGroup>
 
 You may preserve the fragment on the redirect response. The client will carry over the `#section` fragment to the redirect target, resulting in `/article/new-slug#section`.

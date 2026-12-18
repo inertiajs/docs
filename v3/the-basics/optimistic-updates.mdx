@@ -4,6 +4,7 @@ title: Optimistic Updates
 
 import { ClientSpecific } from "/snippets/client-specific.jsx"
 import { ReactSpecific } from "/snippets/react-specific.jsx"
+import { SolidSpecific } from "/snippets/solid-specific.jsx"
 import { SvelteSpecific } from "/snippets/svelte-specific.jsx"
 import { VueSpecific } from "/snippets/vue-specific.jsx"
 
@@ -39,6 +40,17 @@ router.optimistic((props) => ({
 
 ```js Svelte icon="s"
 import { router } from '@inertiajs/svelte'
+
+router.optimistic((props) => ({
+    post: {
+        ...props.post,
+        likes: props.post.likes + 1,
+    },
+})).post(`/posts/${post.id}/like`)
+```
+
+```js Solid icon="cube"
+import { router } from '@inertiajs/solid'
 
 router.optimistic((props) => ({
     post: {
@@ -96,6 +108,19 @@ The `<Form>` component supports optimistic updates via the `optimistic` prop. Si
 >
     <input type="text" name="name" />
     <button type="submit">Add Todo</button>
+</Form>
+```
+
+```jsx Solid icon="cube"
+<Form
+  action="/todos"
+  method="post"
+  optimistic={(props, data) => ({
+    todos: [...props.todos, { id: Date.now(), name: data.name, done: false }],
+  })}
+>
+  <input type="text" name="name" />
+  <button type="submit">Add Todo</button>
 </Form>
 ```
 
@@ -176,7 +201,42 @@ function save() {
 <button onclick={save} disabled={form.processing}>Save</button>
 ```
 
+```jsx Solid icon="cube"
+import { useForm } from '@inertiajs/solid'
+
+export default function Posts(props) {
+    const form = useForm({
+        title: '',
+    })
+
+    function save(e) {
+        e.preventDefault()
+        form.optimistic((pageProps) => ({
+            posts: [...pageProps.posts, { title: form.data.title }],
+        })).post('/posts')
+    }
+
+    return (
+        <form onSubmit={save}>
+            <input
+                value={form.data.title}
+                onInput={(e) => form.setData('title', e.currentTarget.value)}
+            />
+            <button type="submit" disabled={form.processing}>Save</button>
+        </form>
+    )
+}
+```
+
 </CodeGroup>
+
+<SolidSpecific>
+
+<Note>
+  In Solid, do not destructure component `props` or the reactive properties returned by `useForm()`. Read `props.posts`, `form.data.title`, and `form.processing` directly so fine-grained updates stay reactive when optimistic state is applied or rolled back.
+</Note>
+
+</SolidSpecific>
 
 ## HTTP Requests
 
@@ -211,6 +271,18 @@ post('/api/likes')
 
 ```js Svelte icon="s"
 import { useHttp } from '@inertiajs/svelte'
+
+const form = useHttp({
+    likes: 0,
+})
+
+form.optimistic((data) => ({
+    likes: data.likes + 1,
+})).post('/api/likes')
+```
+
+```js Solid icon="cube"
+import { useHttp } from '@inertiajs/solid'
 
 const form = useHttp({
     likes: 0,
@@ -275,6 +347,16 @@ router.post(`/posts/${post.id}/like`, {}, {
 
 ```js Svelte icon="s"
 import { router } from '@inertiajs/svelte'
+
+router.post(`/posts/${post.id}/like`, {}, {
+    optimistic: (props) => ({
+        post: { ...props.post, likes: props.post.likes + 1 },
+    }),
+})
+```
+
+```js Solid icon="cube"
+import { router } from '@inertiajs/solid'
 
 router.post(`/posts/${post.id}/like`, {}, {
     optimistic: (props) => ({

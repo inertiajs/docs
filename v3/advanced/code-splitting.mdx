@@ -56,6 +56,15 @@ resolve: name => {
 },
 ```
 
+```js Solid icon="cube"
+resolve: name => {
+    const pages = import.meta.glob('./Pages/**/*.jsx') // [!code --:2]
+    return pages[`./Pages/${name}.jsx`]()
+    const pages = import.meta.glob('./Pages/**/*.jsx', { eager: true }) // [!code ++:2]
+    return pages[`./Pages/${name}.jsx`]
+},
+```
+
 </CodeGroup>
 
 ## Preloading the Initial Page
@@ -92,6 +101,10 @@ On the first visit to your application, the browser must download and execute yo
 
 ```blade Svelte icon="s"
 @vite(['resources/js/app.js', "resources/js/Pages/{$page['component']}.svelte"])
+```
+
+```blade Solid icon="cube"
+@vite(['resources/js/app.jsx', "resources/js/Pages/{$page['component']}.jsx"])
 ```
 
 </CodeGroup>
@@ -155,6 +168,11 @@ resolve: name => import(`./Pages/${name}`), // [!code ++]
 ```js Svelte icon="s"
 resolve: name => require(`./Pages/${name}.svelte`), // [!code --]
 resolve: name => import(`./Pages/${name}.svelte`), // [!code ++]
+```
+
+```js Solid icon="cube"
+resolve: name => require(`./Pages/${name}`), // [!code --]
+resolve: name => import(`./Pages/${name}`), // [!code ++]
 ```
 
 </CodeGroup>

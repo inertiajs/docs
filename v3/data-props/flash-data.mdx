@@ -2,6 +2,8 @@
 title: Flash Data
 ---
 
+import { SolidSpecific } from "/snippets/solid-specific.jsx";
+
 Flash data lets you send one-time data to your front end that won't reappear when users navigate through browser history. Unlike regular props, flash data isn't persisted in history state, making it ideal for success messages, newly created IDs, or other temporary values.
 
 ## Flashing Data
@@ -195,7 +197,31 @@ export default function Layout({ children }) {
 {/if}
 ```
 
+```jsx Solid icon="cube"
+import { usePage } from "@inertiajs/solid";
+import { Show } from "solid-js";
+
+export default function Layout(props) {
+  const page = usePage();
+
+  return (
+    <>
+      <Show when={page.flash.toast}>
+        {(toast) => <div class="toast">{toast().message}</div>}
+      </Show>
+      {props.children}
+    </>
+  );
+}
+```
+
 </CodeGroup>
+
+<SolidSpecific>
+<Note>
+  `usePage()` returns a reactive Solid store proxy. Do not destructure `page.flash` (for example, `const { flash } = usePage()`), as that breaks reactivity. Access `page.flash.toast` directly inside JSX, `createMemo()`, or a split `createEffect(compute, apply)`.
+</Note>
+</SolidSpecific>
 
 ## The onFlash Callback
 
@@ -229,6 +255,16 @@ import { router } from "@inertiajs/svelte";
 router.post("/users", data, {
   onFlash: ({ newUserId }) => {
     form.userId = newUserId;
+  },
+});
+```
+
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
+
+router.post("/users", data, {
+  onFlash: ({ newUserId }) => {
+    form.setData("userId", newUserId);
   },
 });
 ```
@@ -271,6 +307,16 @@ router.on("flash", (event) => {
 });
 ```
 
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
+
+router.on("flash", (event) => {
+  if (event.detail.flash.toast) {
+    showToast(event.detail.flash.toast);
+  }
+});
+```
+
 </CodeGroup>
 
 <Warning>
@@ -297,6 +343,12 @@ document.addEventListener("inertia:flash", (event) => {
 ```
 
 ```js Svelte icon="s"
+document.addEventListener("inertia:flash", (event) => {
+  console.log(event.detail.flash);
+});
+```
+
+```js Solid icon="cube"
 document.addEventListener("inertia:flash", (event) => {
   console.log(event.detail.flash);
 });
@@ -333,6 +385,13 @@ router.flash("foo", "bar");
 router.flash({ foo: "bar" });
 ```
 
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
+
+router.flash("foo", "bar");
+router.flash({ foo: "bar" });
+```
+
 </CodeGroup>
 
 A callback may also be passed to access the current flash data or replace it entirely.
@@ -355,6 +414,13 @@ router.flash(() => ({}));
 
 ```js Svelte icon="s"
 import { router } from "@inertiajs/svelte";
+
+router.flash((current) => ({ ...current, bar: "baz" }));
+router.flash(() => ({}));
+```
+
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
 
 router.flash((current) => ({ ...current, bar: "baz" }));
 router.flash(() => ({}));

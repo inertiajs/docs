@@ -7,6 +7,7 @@ import { GoSpecific } from "/snippets/go-specific.jsx";
 import { PhpSpecific } from "/snippets/php-specific.jsx";
 import { ReactSpecific } from "/snippets/react-specific.jsx";
 import { RustSpecific } from "/snippets/rust-specific.jsx";
+import { SolidSpecific } from "/snippets/solid-specific.jsx";
 import { SvelteSpecific } from "/snippets/svelte-specific.jsx";
 import { VueSpecific } from "/snippets/vue-specific.jsx";
 
@@ -56,15 +57,29 @@ export default () => (
 </Form>
 ```
 
+```jsx Solid icon="cube"
+import { Form } from "@inertiajs/solid";
+
+export default () => (
+  <Form action="/users" method="post">
+    <input type="text" name="name" />
+    <input type="email" name="email" />
+    <button type="submit">Create User</button>
+  </Form>
+);
+```
+
 </CodeGroup>
 
 <ClientSpecific>
   Just like a traditional HTML form, there is no need to attach{" "}
   <VueSpecific>a `v-model`</VueSpecific>
   <ReactSpecific>an `onChange` handler</ReactSpecific>
-  <SvelteSpecific>a `bind:`</SvelteSpecific> to your input fields, just give
+  <SvelteSpecific>a `bind:`</SvelteSpecific>
+  <SolidSpecific>an `onInput` handler</SolidSpecific> to your input fields, just give
   each input a `name` attribute{" "}
-  <ReactSpecific>and a `defaultValue` (if applicable) </ReactSpecific>and the
+  <ReactSpecific>and a `defaultValue` (if applicable) </ReactSpecific>
+  <SolidSpecific>and a `defaultValue` (if applicable) </SolidSpecific>and the
   `Form` component will handle the data submission for you.
 </ClientSpecific>
 
@@ -101,6 +116,16 @@ The component also supports nested data structures, file uploads, and dotted key
     <input type="text" name="report[tags][]" />
     <input type="file" name="documents" multiple />
     <button type="submit">Create Report</button>
+</Form>
+```
+
+```jsx Solid icon="cube"
+<Form action="/reports" method="post">
+  <input type="text" name="name" />
+  <textarea name="report[description]"></textarea>
+  <input type="text" name="report[tags][]" />
+  <input type="file" name="documents" multiple />
+  <button type="submit">Create Report</button>
 </Form>
 ```
 
@@ -142,6 +167,17 @@ You can pass a `transform` prop to modify the form data before submission. This 
 >
     <input type="text" name="title" />
     <button type="submit">Create Post</button>
+</Form>
+```
+
+```jsx Solid icon="cube"
+<Form
+  action="/posts"
+  method="post"
+  transform={(data) => ({ ...data, user_id: 123 })}
+>
+  <input type="text" name="title" />
+  <button type="submit">Create Post</button>
 </Form>
 ```
 
@@ -194,6 +230,19 @@ export default () => (
 </Form>
 ```
 
+```jsx Solid icon="cube"
+import { Form } from "@inertiajs/solid";
+import { store } from "App/Http/Controllers/UserController";
+
+export default () => (
+  <Form action={store()}>
+    <input type="text" name="name" />
+    <input type="email" name="email" />
+    <button type="submit">Create User</button>
+  </Form>
+);
+```
+
 </CodeGroup>
 
 ### Default Values
@@ -202,10 +251,12 @@ export default () => (
   You can set default values for form inputs using standard HTML attributes. Use{" "}
   <ReactSpecific>`defaultValue`</ReactSpecific>
   <VueSpecific>`defaultValue`</VueSpecific>
-  <SvelteSpecific>`value`</SvelteSpecific>{" "}for text inputs and textareas, and{" "}
+  <SvelteSpecific>`value`</SvelteSpecific>
+  <SolidSpecific>`defaultValue`</SolidSpecific>{" "}for text inputs and textareas, and{" "}
   <ReactSpecific>`defaultChecked`</ReactSpecific>
   <VueSpecific>`defaultChecked`</VueSpecific>
-  <SvelteSpecific>`checked`</SvelteSpecific>{" "}for checkboxes and radios.
+  <SvelteSpecific>`checked`</SvelteSpecific>
+  <SolidSpecific>`defaultChecked`</SolidSpecific>{" "}for checkboxes and radios.
 </ClientSpecific>
 
 <CodeGroup>
@@ -257,6 +308,22 @@ export default () => (
     <input type="checkbox" name="subscribe" value="yes" checked />
 
     <button type="submit">Submit</button>
+</Form>
+```
+
+```jsx Solid icon="cube"
+<Form action="/users" method="post">
+  <input type="text" name="name" defaultValue="John Doe" />
+
+  <select name="country">
+    <option value="us">United States</option>
+    <option value="ca">Canada</option>
+    <option value="uk" selected>United Kingdom</option>
+  </select>
+
+  <input type="checkbox" name="subscribe" value="yes" defaultChecked />
+
+  <button type="submit">Submit</button>
 </Form>
 ```
 
@@ -377,7 +444,40 @@ The `<Form>` component exposes reactive state and helper methods through its def
 </Form>
 ```
 
+```jsx Solid icon="cube"
+import { Show } from "solid-js";
+import { Form } from "@inertiajs/solid";
+
+<Form action="/users" method="post">
+  {(form) => (
+    <>
+      <input type="text" name="name" />
+
+      <Show when={form.errors.name}>
+        <div>{form.errors.name}</div>
+      </Show>
+
+      <button type="submit" disabled={form.processing}>
+        {form.processing ? "Creating..." : "Create User"}
+      </button>
+
+      <Show when={form.wasSuccessful}>
+        <div>User created successfully!</div>
+      </Show>
+    </>
+  )}
+</Form>
+```
+
 </CodeGroup>
+
+<SolidSpecific>
+
+<Note>
+  Do not destructure the `form` slot argument in `<Form>{(form) => ...}</Form>`. Its properties (`errors`, `hasErrors`, `processing`, `progress`, `wasSuccessful`, `recentlySuccessful`, `isDirty`, `validating`) are reactive getters, so read `form.errors`, `form.processing`, `form.wasSuccessful`, and other properties directly on `form`.
+</Note>
+
+</SolidSpecific>
 
 The `defaults` method allows you to update the form's default values to match the current field values. When called, subsequent `reset()` calls will restore fields to these new defaults, and the `isDirty` property will track changes from these updated defaults. Unlike `useForm`, this method accepts no arguments and always uses all current form values.
 
@@ -411,6 +511,19 @@ The `errors` object uses dotted notation for nested fields, allowing you to disp
             <div>{errors['user.name']}</div>
         {/if}
     {/snippet}
+</Form>
+```
+
+```jsx Solid icon="cube"
+<Form action="/users" method="post">
+  {(form) => (
+    <>
+      <input type="text" name="user.name" />
+      <Show when={form.errors["user.name"]}>
+        <div>{form.errors["user.name"]}</div>
+      </Show>
+    </>
+  )}
 </Form>
 ```
 
@@ -508,6 +621,34 @@ In addition to `action` and `method`, the `<Form>` component accepts several pro
 </Form>
 ```
 
+```jsx Solid icon="cube"
+<Form
+  action="/profile"
+  method="put"
+  errorBag="profile"
+  queryStringArrayFormat="indices"
+  headers={{ "X-Custom-Header": "value" }}
+  showProgress={false}
+  transform={(data) => ({ ...data, timestamp: Date.now() })}
+  optimistic={(props, data) => ({ ...props })}
+  invalidateCacheTags={["users", "dashboard"]}
+  disableWhileProcessing
+  cancelOnUnmount
+  options={{
+    preserveScroll: true,
+    preserveState: true,
+    preserveUrl: true,
+    replace: true,
+    only: ["users", "flash"],
+    except: ["secret"],
+    reset: ["page"],
+  }}
+>
+  <input type="text" name="name" />
+  <button type="submit">Update</button>
+</Form>
+```
+
 </CodeGroup>
 
 Some props are intentionally grouped under `options` instead of being top-level to avoid confusion. For example, `only`, `except`, and `reset` relate to _partial reloads_, not _partial submissions_. The general rule: top-level props are for the form submission itself, while `options` control how Inertia handles the subsequent visit.
@@ -515,6 +656,7 @@ Some props are intentionally grouped under `options` instead of being top-level 
 <ClientSpecific>
   When setting the <ReactSpecific>`disableWhileProcessing`</ReactSpecific>
   <SvelteSpecific>`disableWhileProcessing`</SvelteSpecific>
+  <SolidSpecific>`disableWhileProcessing`</SolidSpecific>
   <VueSpecific>`disable-while-processing`</VueSpecific> prop, the `Form`
   component will add the `inert` attribute to the HTML `form` tag while the form
   is processing to prevent user interaction.
@@ -606,6 +748,24 @@ The `<Form>` component emits all the standard visit [events](/v3/advanced/events
 </Form>
 ```
 
+```jsx Solid icon="cube"
+<Form
+  action="/users"
+  method="post"
+  onCancelToken={handleCancelToken}
+  onBefore={handleBefore}
+  onStart={handleStart}
+  onProgress={handleProgress}
+  onCancel={handleCancel}
+  onSuccess={handleSuccess}
+  onError={handleError}
+  onFinish={handleFinish}
+>
+  <input type="text" name="name" />
+  <button type="submit">Create User</button>
+</Form>
+```
+
 </CodeGroup>
 
 ### Resetting the Form
@@ -666,6 +826,22 @@ The `Form` component provides several attributes that allow you to reset the for
 </Form>
 ```
 
+```jsx Solid icon="cube"
+// Reset the entire form on success
+<Form action="/users" method="post" resetOnSuccess>
+  <input type="text" name="name" />
+  <input type="email" name="email" />
+  <button type="submit">Submit</button>
+</Form>
+
+// Reset specific fields on success
+<Form action="/users" method="post" resetOnSuccess={["name"]}>
+  <input type="text" name="name" />
+  <input type="email" name="email" />
+  <button type="submit">Submit</button>
+</Form>
+```
+
 </CodeGroup>
 
 `resetOnError` may be used to reset the form after errors.
@@ -722,6 +898,22 @@ The `Form` component provides several attributes that allow you to reset the for
 </Form>
 ```
 
+```jsx Solid icon="cube"
+// Reset the entire form on error
+<Form action="/users" method="post" resetOnError>
+  <input type="text" name="name" />
+  <input type="email" name="email" />
+  <button type="submit">Submit</button>
+</Form>
+
+// Reset specific fields on error
+<Form action="/users" method="post" resetOnError={["name"]}>
+  <input type="text" name="name" />
+  <input type="email" name="email" />
+  <button type="submit">Submit</button>
+</Form>
+```
+
 </CodeGroup>
 
 ### Setting New Default Values
@@ -753,6 +945,14 @@ The `Form` component provides the `setDefaultsOnSuccess` attribute to set the cu
     <input type="text" name="name" />
     <input type="email" name="email" />
     <button type="submit">Submit</button>
+</Form>
+```
+
+```jsx Solid icon="cube"
+<Form action="/users" method="post" setDefaultsOnSuccess>
+  <input type="text" name="name" />
+  <input type="email" name="email" />
+  <button type="submit">Submit</button>
 </Form>
 ```
 
@@ -807,6 +1007,25 @@ The `cancel` method aborts an in-flight submission. It's available through the [
 </Form>
 ```
 
+```jsx Solid icon="cube"
+<Form action="/users" method="post">
+  {(form) => (
+    <>
+      <input type="text" name="name" />
+
+      <Show
+        when={form.processing}
+        fallback={<button type="submit">Submit</button>}
+      >
+        <button type="button" onClick={form.cancel}>
+          Cancel
+        </button>
+      </Show>
+    </>
+  )}
+</Form>
+```
+
 </CodeGroup>
 
 Submissions continue running when the form that started them is removed from the page. Navigating away cancels the submission, but closing a modal that contains the form does not, so an abandoned upload still completes. You may use the `cancelOnUnmount` attribute to cancel an in-flight submission as soon as the form unmounts.
@@ -833,6 +1052,13 @@ Submissions continue running when the form that started them is removed from the
 <Form action="/avatar" method="post" cancelOnUnmount>
     <input type="file" name="avatar" />
     <button type="submit">Upload</button>
+</Form>
+```
+
+```jsx Solid icon="cube"
+<Form action="/avatar" method="post" cancelOnUnmount>
+  <input type="file" name="avatar" />
+  <button type="submit">Upload</button>
 </Form>
 ```
 
@@ -870,6 +1096,15 @@ The `<Form>` component supports dotted key notation for creating nested objects 
     <input type="text" name="user.skills[]" />
     <input type="text" name="address.street" />
     <button type="submit">Submit</button>
+</Form>
+```
+
+```jsx Solid icon="cube"
+<Form action="/users" method="post">
+  <input type="text" name="user.name" />
+  <input type="text" name="user.skills[]" />
+  <input type="text" name="address.street" />
+  <button type="submit">Submit</button>
 </Form>
 ```
 
@@ -916,6 +1151,14 @@ If you need literal dots in your field names (not as nested object separators), 
     <input type="text" name="app\.name" />
     <input type="text" name="settings.theme\.mode" />
     <button type="submit">Save</button>
+</Form>
+```
+
+```jsx Solid icon="cube"
+<Form action="/config" method="post">
+  <input type="text" name="app\.name" />
+  <input type="text" name="settings.theme\.mode" />
+  <button type="submit">Save</button>
 </Form>
 ```
 
@@ -1001,9 +1244,40 @@ function handleSubmit() {
 <button onclick={handleSubmit}>Submit Programmatically</button>
 ```
 
+```jsx Solid icon="cube"
+import { Form } from "@inertiajs/solid";
+
+export default function CreateUser() {
+  let formRef;
+
+  const handleSubmit = () => {
+    formRef?.submit();
+  };
+
+  return (
+    <>
+      <Form ref={formRef} action="/users" method="post">
+        <input type="text" name="name" />
+        <button type="submit">Submit</button>
+      </Form>
+
+      <button onClick={handleSubmit}>Submit Programmatically</button>
+    </>
+  );
+}
+```
+
 </CodeGroup>
 
-In React and Vue, refs provide access to all form methods and reactive state. In Svelte, refs expose only methods, so reactive state like `isDirty` and `errors` should be accessed via [slot props](#slot-props) instead.
+In React, Vue, and Solid, refs provide access to all form methods and reactive state. In Svelte, refs expose only methods, so reactive state like `isDirty` and `errors` should be accessed via [slot props](#slot-props) instead.
+
+<SolidSpecific>
+
+<Note>
+  Declare `let formRef` and pass `ref={formRef}` (or `ref={(el) => (formRef = el)}`) for imperative calls like `formRef?.submit()`. If you read reactive properties like `isDirty` or `errors` in JSX outside `<Form>`, store the ref in a signal (`const [formRef, setFormRef] = createSignal()` with `ref={setFormRef}`, then read `formRef()?.isDirty` directly without destructuring) or use [slot props](#slot-props) / `useFormContext()`.
+</Note>
+
+</SolidSpecific>
 
 ### Form Context
 
@@ -1068,7 +1342,45 @@ const form = useFormContext()
 {/if}
 ```
 
+```jsx Solid icon="cube"
+import { Show } from "solid-js";
+import { useFormContext } from "@inertiajs/solid";
+
+export default function FormActions() {
+  const form = useFormContext();
+
+  if (!form) {
+    return null;
+  }
+
+  return (
+    <div>
+      <Show when={form.isDirty}>
+        <span>Unsaved changes</span>
+      </Show>
+      <Show when={form.errors.name}>
+        <span>{form.errors.name}</span>
+      </Show>
+      <button type="button" onClick={() => form.submit()}>
+        Submit
+      </button>
+      <button type="button" onClick={() => form.reset()}>
+        Reset
+      </button>
+    </div>
+  );
+}
+```
+
 </CodeGroup>
+
+<SolidSpecific>
+
+<Note>
+  `useFormContext()` returns `FormComponentRef | undefined`. Do not destructure its reactive properties (`isDirty`, `errors`, `processing`, etc.); read them directly on `form`.
+</Note>
+
+</SolidSpecific>
 
 The context provides access to all the same properties and methods available through [slot props](#slot-props).
 
@@ -1158,6 +1470,32 @@ Once your server is configured, call `validate()` with a field name to trigger v
 </Form>
 ```
 
+```jsx Solid icon="cube"
+<Form action="/users" method="post">
+  {(form) => (
+    <>
+      <label for="name">Name:</label>
+      <input id="name" name="name" onChange={() => form.validate("name")} />
+      <Show when={form.invalid("name")}>
+        <p>{form.errors.name}</p>
+      </Show>
+
+      <label for="email">Email:</label>
+      <input id="email" name="email" onChange={() => form.validate("email")} />
+      <Show when={form.invalid("email")}>
+        <p>{form.errors.email}</p>
+      </Show>
+
+      <Show when={form.validating}>
+        <p>Validating...</p>
+      </Show>
+
+      <button type="submit">Create User</button>
+    </>
+  )}
+</Form>
+```
+
 </CodeGroup>
 
 You may also use the `valid()` helper to check if a field has passed validation.
@@ -1199,6 +1537,22 @@ You may also use the `valid()` helper to check if a field has passed validation.
             <p>{errors.email}</p>
         {/if}
     {/snippet}
+</Form>
+```
+
+```jsx Solid icon="cube"
+<Form action="/users" method="post">
+  {(form) => (
+    <>
+      <input name="email" onChange={() => form.validate("email")} />
+      <Show when={form.valid("email")}>
+        <p>Valid email address</p>
+      </Show>
+      <Show when={form.invalid("email")}>
+        <p>{form.errors.email}</p>
+      </Show>
+    </>
+  )}
 </Form>
 ```
 
@@ -1280,6 +1634,31 @@ You may validate multiple fields at once using the `only` option. This is partic
 </Form>
 ```
 
+```jsx Solid icon="cube"
+<Form action="/users" method="post">
+  {(form) => (
+    <>
+      {/* Step 1 fields */}
+      <input name="name" />
+      <input name="email" />
+
+      <button
+        type="button"
+        onClick={() =>
+          form.validate({
+            only: ["name", "email"],
+            onSuccess: () => goToNextStep(),
+            onValidationError: () => showErrors(),
+          })
+        }
+      >
+        Next Step
+      </button>
+    </>
+  )}
+</Form>
+```
+
 </CodeGroup>
 
 #### Touch and Validate
@@ -1331,6 +1710,26 @@ The `touch()` method marks fields as "touched" without triggering validation. Yo
             <p>Name has been touched</p>
         {/if}
     {/snippet}
+</Form>
+```
+
+```jsx Solid icon="cube"
+<Form action="/users" method="post">
+  {(form) => (
+    <>
+      <input name="name" onBlur={() => form.touch("name")} />
+      <input name="email" onBlur={() => form.touch("email")} />
+      <input name="phone" onBlur={() => form.touch("phone")} />
+
+      <button type="button" onClick={() => form.validate()}>
+        Validate Touched Fields
+      </button>
+
+      <Show when={form.touched("name")}>
+        <p>Name has been touched</p>
+      </Show>
+    </>
+  )}
 </Form>
 ```
 
@@ -1390,6 +1789,12 @@ Validation requests are automatically debounced. The first request fires immedia
 </Form>
 ```
 
+```jsx Solid icon="cube"
+<Form action="/users" method="post" validationTimeout={500}>
+  {/* ... */}
+</Form>
+```
+
 </CodeGroup>
 
 By default, files are excluded from validation requests to avoid unnecessary uploads. You may enable file validation when you need to validate file inputs like size or mime type.
@@ -1414,6 +1819,12 @@ By default, files are excluded from validation requests to avoid unnecessary upl
 </Form>
 ```
 
+```jsx Solid icon="cube"
+<Form action="/users" method="post" validateFiles>
+  {/* ... */}
+</Form>
+```
+
 </CodeGroup>
 
 By default, validation errors are simplified to strings (the first error message). You may keep errors as arrays to display all error messages for fields with multiple validation rules.
@@ -1435,6 +1846,12 @@ By default, validation errors are simplified to strings (the first error message
 ```svelte Svelte icon="s"
 <Form action="/users" method="post" withAllErrors>
     <!-- ... -->
+</Form>
+```
+
+```jsx Solid icon="cube"
+<Form action="/users" method="post" withAllErrors>
+  {/* ... */}
 </Form>
 ```
 
@@ -1540,7 +1957,81 @@ function submit(e) {
 </form>
 ```
 
+```jsx Solid icon="cube"
+import { Show } from "solid-js";
+import { useForm } from "@inertiajs/solid";
+
+export default function Login() {
+  const form = useForm({
+    email: "",
+    password: "",
+    remember: false,
+  });
+
+  function submit(e) {
+    e.preventDefault();
+    form.post("/login");
+  }
+
+  return (
+    <form onSubmit={submit}>
+      <input
+        type="text"
+        value={form.data.email}
+        onInput={(e) => form.setData("email", e.currentTarget.value)}
+      />
+      <Show when={form.errors.email}>
+        <div>{form.errors.email}</div>
+      </Show>
+      <input
+        type="password"
+        value={form.data.password}
+        onInput={(e) => form.setData("password", e.currentTarget.value)}
+      />
+      <Show when={form.errors.password}>
+        <div>{form.errors.password}</div>
+      </Show>
+      <input
+        type="checkbox"
+        checked={form.data.remember}
+        onChange={(e) => form.setData("remember", e.currentTarget.checked)}
+      />{" "}
+      Remember Me
+      <button type="submit" disabled={form.processing}>
+        Login
+      </button>
+    </form>
+  );
+}
+```
+
 </CodeGroup>
+
+<SolidSpecific>
+
+<Note>
+  Do not destructure reactive properties (`data`, `errors`, `processing`, `progress`, `isDirty`, `wasSuccessful`, `recentlySuccessful`) from `useForm()`. Keep the returned `form` object and access `form.data.email`, `form.errors.email`, and `form.processing` directly. Use `onInput` for live text inputs and `onChange` for checkboxes, selects, and file inputs. Note also that `form.data` and `form.errors` are Solid stores that preserve object identity across nested updates, so in `createEffect` track specific keys or `{ ...form.errors }` rather than `() => form.errors`.
+</Note>
+
+In addition to key/value updates (`form.setData("user.name", "Alice")`) and immutable callbacks, `form.setData()` also supports Solid 2.0-style block draft mutators:
+
+```js
+// Block draft mutator (Solid 2.0 style)
+form.setData((draft) => {
+  draft.user.name = "Alice";
+  draft.tags.push("solid");
+});
+
+// Immutable callback (also supported)
+form.setData((prev) => ({
+  ...prev,
+  remember: true,
+}));
+```
+
+Always use a block body (`{ ... }`) for draft mutations—returning a plain object or array matching the root form's kind replaces the entire form.
+
+</SolidSpecific>
 
 To submit the form, you may use the `get`, `post`, `put`, `patch`, `delete`, and `query` methods.
 
@@ -1578,6 +2069,16 @@ form.delete(url, options);
 form.query(url, options);
 ```
 
+```js Solid icon="cube"
+form.submit(method, url, options);
+form.get(url, options);
+form.post(url, options);
+form.put(url, options);
+form.patch(url, options);
+form.delete(url, options);
+form.query(url, options);
+```
+
 </CodeGroup>
 
 The submit methods support all of the typical [visit options](/v3/the-basics/manual-visits), such as `preserveState`, `preserveScroll`, and event callbacks, which can be helpful for performing tasks on successful form submissions. For example, you might use the `onSuccess` callback to reset inputs to their original state.
@@ -1601,6 +2102,13 @@ post('/profile', {
 ```
 
 ```js Svelte icon="s"
+form.post("/profile", {
+  preserveScroll: true,
+  onSuccess: () => form.reset("password"),
+});
+```
+
+```js Solid icon="cube"
 form.post("/profile", {
   preserveScroll: true,
   onSuccess: () => form.reset("password"),
@@ -1642,6 +2150,15 @@ form
   .post("/login");
 ```
 
+```js Solid icon="cube"
+form.transform((data) => ({
+  ...data,
+  remember: data.remember ? "on" : "",
+}));
+
+form.post("/login");
+```
+
 </CodeGroup>
 
 You can use the `processing` property to track if a form is currently being submitted. This can be helpful for preventing double form submissions by disabling the submit button.
@@ -1659,6 +2176,10 @@ const { processing } = useForm({ ... })
 ```
 
 ```svelte Svelte icon="s"
+<button type="submit" disabled={form.processing}>Submit</button>
+```
+
+```jsx Solid icon="cube"
 <button type="submit" disabled={form.processing}>Submit</button>
 ```
 
@@ -1692,6 +2213,16 @@ const { progress } = useForm({ ... })
 {/if}
 ```
 
+```jsx Solid icon="cube"
+<Show when={form.progress}>
+  {(progress) => (
+    <progress value={progress().percentage} max="100">
+      {progress().percentage}%
+    </progress>
+  )}
+</Show>
+```
+
 </CodeGroup>
 
 ### Form Errors
@@ -1714,6 +2245,12 @@ const { errors } = useForm({ ... })
 {#if form.errors.email}
     <div>{form.errors.email}</div>
 {/if}
+```
+
+```jsx Solid icon="cube"
+<Show when={form.errors.email}>
+  <div>{form.errors.email}</div>
+</Show>
 ```
 
 </CodeGroup>
@@ -1743,6 +2280,14 @@ clearErrors('field', 'anotherfield')
 ```
 
 ```js Svelte icon="s"
+// Clear all errors...
+form.clearErrors();
+
+// Clear errors for specific fields...
+form.clearErrors("field", "anotherfield");
+```
+
+```js Solid icon="cube"
 // Clear all errors...
 form.clearErrors();
 
@@ -1791,6 +2336,17 @@ form.setError({
 });
 ```
 
+```js Solid icon="cube"
+// Set a single error...
+form.setError("field", "Your error message.");
+
+// Set multiple errors at once...
+form.setError({
+  foo: "Your error message for the foo field.",
+  bar: "Some other error for the bar field.",
+});
+```
+
 </CodeGroup>
 
 Unlike an actual form submission, the page's props remain unchanged when manually setting errors on a form instance.
@@ -1831,6 +2387,14 @@ form.reset();
 form.reset("field", "anotherfield");
 ```
 
+```js Solid icon="cube"
+// Reset the form...
+form.reset();
+
+// Reset specific fields...
+form.reset("field", "anotherfield");
+```
+
 </CodeGroup>
 
 Sometimes, you may want to restore your form fields to their default values and clear any validation errors at the same time. Instead of calling `reset()` and `clearErrors()` separately, you can use the `resetAndClearErrors()` method, which combines both actions into a single call.
@@ -1856,6 +2420,14 @@ resetAndClearErrors('field', 'anotherfield')
 ```
 
 ```js Svelte icon="s"
+// Reset the form and clear all errors...
+form.resetAndClearErrors();
+
+// Reset specific fields and clear their errors...
+form.resetAndClearErrors("field", "anotherfield");
+```
+
+```js Solid icon="cube"
 // Reset the form and clear all errors...
 form.resetAndClearErrors();
 
@@ -1915,6 +2487,20 @@ form.defaults({
 });
 ```
 
+```js Solid icon="cube"
+// Set the form's current values as the new defaults...
+form.setDefaults();
+
+// Update the default value of a single field...
+form.setDefaults("email", "updated-default@example.com");
+
+// Update the default value of multiple fields...
+form.setDefaults({
+  name: "Updated Example",
+  email: "updated-default@example.com",
+});
+```
+
 </CodeGroup>
 
 ### Form Field Change Tracking
@@ -1939,6 +2525,12 @@ const { isDirty } = useForm({ ... })
 {/if}
 ```
 
+```jsx Solid icon="cube"
+<Show when={form.isDirty}>
+  <div>There are unsaved form changes.</div>
+</Show>
+```
+
 </CodeGroup>
 
 ### Canceling Form Submissions
@@ -1958,6 +2550,10 @@ cancel()
 ```
 
 ```js Svelte icon="s"
+form.cancel();
+```
+
+```js Solid icon="cube"
 form.cancel();
 ```
 
@@ -1985,6 +2581,13 @@ const form = useForm(`EditUser:${user.id}`, data)
 
 ```js Svelte icon="s"
 import { useForm } from '@inertiajs/svelte'
+
+const form = useForm('CreateUser', data)
+const form = useForm(`EditUser:${user.id}`, data)
+```
+
+```js Solid icon="cube"
+import { useForm } from '@inertiajs/solid'
 
 const form = useForm('CreateUser', data)
 const form = useForm(`EditUser:${user.id}`, data)
@@ -2018,6 +2621,15 @@ const form = useForm("LoginForm", {
 
 ```js Svelte icon="s"
 import { useForm } from "@inertiajs/svelte";
+
+const form = useForm("LoginForm", {
+  email: "",
+  password: "",
+}).dontRemember("password");
+```
+
+```js Solid icon="cube"
+import { useForm } from "@inertiajs/solid";
 
 const form = useForm("LoginForm", {
   email: "",
@@ -2081,6 +2693,18 @@ const form = useForm({
 form.submit(store());
 ```
 
+```js Solid icon="cube"
+import { useForm } from "@inertiajs/solid";
+import { store } from "App/Http/Controllers/UserController";
+
+const form = useForm({
+  name: "John Doe",
+  email: "john.doe@example.com",
+});
+
+form.submit(store());
+```
+
 </CodeGroup>
 
 ### Precognition
@@ -2117,6 +2741,15 @@ const form = useForm({
 
 ```js Svelte icon="s"
 import { useForm } from "@inertiajs/svelte";
+
+const form = useForm({
+  name: "",
+  email: "",
+}).withPrecognition("post", "/users");
+```
+
+```js Solid icon="cube"
+import { useForm } from "@inertiajs/solid";
 
 const form = useForm({
   name: "",
@@ -2255,6 +2888,51 @@ const form = useForm('post', '/users', {
 </form>
 ```
 
+```jsx Solid icon="cube"
+import { Show } from "solid-js";
+import { useForm } from "@inertiajs/solid";
+
+export default function CreateUser() {
+  const form = useForm("post", "/users", {
+    name: "",
+    email: "",
+  });
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    form.submit();
+  }
+
+  return (
+    <form onSubmit={handleSubmit}>
+      <input
+        value={form.data.name}
+        onInput={(e) => form.setData("name", e.currentTarget.value)}
+        onBlur={() => form.validate("name")}
+      />
+      <Show when={form.invalid("name")}>
+        <p>{form.errors.name}</p>
+      </Show>
+
+      <input
+        value={form.data.email}
+        onInput={(e) => form.setData("email", e.currentTarget.value)}
+        onBlur={() => form.validate("email")}
+      />
+      <Show when={form.invalid("email")}>
+        <p>{form.errors.email}</p>
+      </Show>
+
+      <Show when={form.validating}>
+        <p>Validating...</p>
+      </Show>
+
+      <button type="submit">Create User</button>
+    </form>
+  );
+}
+```
+
 </CodeGroup>
 
 You may also use the `valid()` helper to check if a field has passed validation.
@@ -2294,6 +2972,27 @@ The `touch()` method marks fields as "touched" without triggering validation. Yo
 {/if}
 ```
 
+```jsx Solid icon="cube"
+<input
+  value={form.data.name}
+  onInput={(e) => form.setData("name", e.currentTarget.value)}
+  onBlur={() => form.touch("name")}
+/>
+<input
+  value={form.data.email}
+  onInput={(e) => form.setData("email", e.currentTarget.value)}
+  onBlur={() => form.touch("email")}
+/>
+
+<button type="button" onClick={() => form.validate()}>
+  Validate Touched Fields
+</button>
+
+<Show when={form.touched("name")}>
+  <p>Name has been touched</p>
+</Show>
+```
+
 </CodeGroup>
 
 #### Options
@@ -2324,6 +3023,12 @@ const form = useForm("post", "/users", {
 form.setValidationTimeout(500);
 ```
 
+```js Solid icon="cube"
+const form = useForm("post", "/users", {
+  name: "",
+}).setValidationTimeout(500);
+```
+
 </CodeGroup>
 
 By default, files are excluded from validation requests to avoid unnecessary uploads. You may enable file validation using `validateFiles()`.
@@ -2352,6 +3057,12 @@ const form = useForm("post", "/users", {
 form.validateFiles();
 ```
 
+```js Solid icon="cube"
+const form = useForm("post", "/users", {
+  avatar: null,
+}).validateFiles();
+```
+
 </CodeGroup>
 
 By default, validation errors are simplified to strings (the first error message). You can indicate you would like all errors as arrays using `withAllErrors()`.
@@ -2378,6 +3089,12 @@ const form = useForm("post", "/users", {
 });
 
 form.withAllErrors();
+```
+
+```js Solid icon="cube"
+const form = useForm("post", "/users", {
+  name: "",
+}).withAllErrors();
 ```
 
 </CodeGroup>
@@ -2617,6 +3334,55 @@ function submit(e) {
 
     <button type="submit">Submit</button>
 </form>
+```
+
+```jsx Solid icon="cube"
+import { createStore } from "solid-js";
+import { router } from "@inertiajs/solid";
+
+export default function Edit() {
+  const [values, setValues] = createStore({
+    first_name: "",
+    last_name: "",
+    email: "",
+  });
+
+  function handleInput(e) {
+    const { id, value } = e.currentTarget;
+    setValues((v) => {
+      v[id] = value;
+    });
+  }
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    router.post("/users", { ...values });
+  }
+
+  return (
+    <form onSubmit={handleSubmit}>
+      <label for="first_name">First name:</label>
+      <input
+        id="first_name"
+        value={values.first_name}
+        onInput={handleInput}
+      />
+      <label for="last_name">Last name:</label>
+      <input
+        id="last_name"
+        value={values.last_name}
+        onInput={handleInput}
+      />
+      <label for="email">Email:</label>
+      <input
+        id="email"
+        value={values.email}
+        onInput={handleInput}
+      />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
 ```
 
 </CodeGroup>

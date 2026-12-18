@@ -88,6 +88,21 @@ progress.isStarted(); // Returns boolean
 progress.getStatus(); // Returns current percentage or null
 ```
 
+```js Solid icon="cube"
+import { progress } from "@inertiajs/solid";
+
+progress.start(); // Begin progress animation
+progress.set(0.25); // Set to 25% complete
+progress.finish(); // Complete and fade out
+progress.reset(); // Reset to start
+progress.remove(); // Complete and remove from DOM
+progress.hide(); // Hide progress bar
+progress.reveal(); // Show progress bar
+
+progress.isStarted(); // Returns boolean
+progress.getStatus(); // Returns current percentage or null
+```
+
 </CodeGroup>
 
 The `hide()` and `reveal()` methods work together to prevent conflicts when separate parts of your code need to control progress visibility. Each `hide()` call increments an internal counter, while `reveal()` decrements it. The progress bar only appears when this counter reaches zero.
@@ -151,6 +166,11 @@ import { router } from "@inertiajs/react";
 ```js Svelte icon="s"
 import NProgress from "nprogress";
 import { router } from "@inertiajs/svelte";
+```
+
+```js Solid icon="cube"
+import NProgress from "nprogress";
+import { router } from "@inertiajs/solid";
 ```
 
 </CodeGroup>
@@ -332,6 +352,40 @@ router.on("finish", (event) => {
 ```js Svelte icon="s"
 import NProgress from "nprogress";
 import { router } from "@inertiajs/svelte";
+
+let timeout = null;
+
+router.on("start", () => {
+  timeout = setTimeout(() => NProgress.start(), 250);
+});
+
+router.on("progress", (event) => {
+  if (NProgress.isStarted() && event.detail.progress.percentage) {
+    NProgress.set((event.detail.progress.percentage / 100) * 0.9);
+  }
+});
+
+router.on("finish", (event) => {
+  clearTimeout(timeout);
+
+  if (!NProgress.isStarted()) {
+    return;
+  }
+
+  if (event.detail.visit.completed) {
+    NProgress.done();
+  } else if (event.detail.visit.interrupted) {
+    NProgress.set(0);
+  } else if (event.detail.visit.cancelled) {
+    NProgress.done();
+    NProgress.remove();
+  }
+});
+```
+
+```js Solid icon="cube"
+import NProgress from "nprogress";
+import { router } from "@inertiajs/solid";
 
 let timeout = null;
 

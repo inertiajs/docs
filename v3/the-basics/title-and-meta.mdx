@@ -2,6 +2,8 @@
 title: Title & Meta
 ---
 
+import { SolidSpecific } from "/snippets/solid-specific.jsx";
+
 Since Inertia-powered JavaScript apps are rendered within the document `<body>`, they are unable to render markup to the document `<head>`, as it's outside of their scope. To help with this, Inertia ships with a `<Head>` component which can be used to set the page `<title>`, `<meta>` tags, and other `<head>` elements.
 
 The `<Head>` component will only replace `<head>` elements that are not in your server-side root template.
@@ -39,6 +41,15 @@ import { Head } from "@inertiajs/react";
 </svelte:head>
 ```
 
+```jsx Solid icon="cube"
+import { Head } from "@inertiajs/solid";
+
+<Head>
+  <title>Your page title</title>
+  <meta name="description" content="Your page description" />
+</Head>;
+```
+
 </CodeGroup>
 
 ## Title Shorthand
@@ -61,6 +72,12 @@ import { Head } from "@inertiajs/react";
 
 ```js Svelte icon="s"
 // Not supported
+```
+
+```jsx Solid icon="cube"
+import { Head } from "@inertiajs/solid";
+
+<Head title="Your page title" />;
 ```
 
 </CodeGroup>
@@ -105,6 +122,12 @@ import { Head } from '@inertiajs/react'
 // Not supported
 ```
 
+```jsx Solid icon="cube"
+import { Head } from "@inertiajs/solid";
+
+<Head title="Home" />;
+```
+
 </CodeGroup>
 
 In this example, this results in the following `<title>` tag.
@@ -135,6 +158,14 @@ import { Head } from "@inertiajs/react";
 
 ```js Svelte icon="s"
 // Not supported
+```
+
+```jsx Solid icon="cube"
+import { Head } from "@inertiajs/solid";
+
+<Head>
+  <title>Home</title>
+</Head>;
 ```
 
 </CodeGroup>
@@ -195,6 +226,35 @@ import { Head } from "@inertiajs/react";
 // Not supported
 ```
 
+```jsx Solid icon="cube"
+// Layout.jsx
+
+import { Head } from "@inertiajs/solid";
+
+<Head>
+  <title>My app</title>
+  <meta
+    head-key="description"
+    name="description"
+    content="This is the default description"
+  />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+</Head>;
+
+// About.jsx
+
+import { Head } from "@inertiajs/solid";
+
+<Head>
+  <title>About - My app</title>
+  <meta
+    head-key="description"
+    name="description"
+    content="This is a page specific description"
+  />
+</Head>;
+```
+
 </CodeGroup>
 
 Inertia will only ever render one `<title>` tag; however, all other tags will be stacked since it's valid to have multiple instances of them. To avoid duplicate tags in your `<head>`, you can use the `head-key` property, which will make sure the tag is only rendered once. This is illustrated in the example above for the `<meta name="description">` tag.
@@ -252,7 +312,27 @@ export default Site;
 // Not supported
 ```
 
+```jsx Solid icon="cube"
+// AppHead.jsx
+
+import { Head } from "@inertiajs/solid";
+
+export default function AppHead(props) {
+  return (
+    <Head title={props.title ? `${props.title} - My App` : "My App"}>
+      {props.children}
+    </Head>
+  );
+}
+```
+
 </CodeGroup>
+
+<SolidSpecific>
+
+`<Head title="..." />` and `<meta head-key="description" ... />` work identically in Solid. When building a custom head wrapper component like `AppHead`, read reactive `props.title` and `props.children` directly on `props` without destructuring.
+
+</SolidSpecific>
 
 Once you have created the custom component, you can just start using it in your pages.
 
@@ -272,6 +352,12 @@ import AppHead from './AppHead'
 
 ```js Svelte icon="s"
 // Not supported
+```
+
+```jsx Solid icon="cube"
+import AppHead from "./AppHead";
+
+<AppHead title="About" />;
 ```
 
 </CodeGroup>

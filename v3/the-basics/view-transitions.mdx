@@ -30,6 +30,12 @@ import { router } from "@inertiajs/svelte";
 router.visit("/another-page", { viewTransition: true });
 ```
 
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
+
+router.visit("/another-page", { viewTransition: true });
+```
+
 </CodeGroup>
 
 ## Transition Callbacks
@@ -74,6 +80,18 @@ router.visit("/another-page", {
 });
 ```
 
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
+
+router.visit("/another-page", {
+  viewTransition: (transition) => {
+    transition.ready.then(() => console.log("Transition ready"));
+    transition.updateCallbackDone.then(() => console.log("DOM updated"));
+    transition.finished.then(() => console.log("Transition finished"));
+  },
+});
+```
+
 </CodeGroup>
 
 ## Links
@@ -100,6 +118,14 @@ import { Link } from "@inertiajs/react";
 import { Link } from '@inertiajs/svelte'
 
 <Link href="/another-page" viewTransition>Navigate</Link>
+```
+
+```jsx Solid icon="cube"
+import { Link } from "@inertiajs/solid";
+
+<Link href="/another-page" viewTransition>
+  Navigate
+</Link>;
 ```
 
 </CodeGroup>
@@ -145,6 +171,19 @@ import { Link } from '@inertiajs/svelte'
 </Link>
 ```
 
+```jsx Solid icon="cube"
+import { Link } from "@inertiajs/solid";
+
+<Link
+  href="/another-page"
+  viewTransition={(transition) =>
+    transition.finished.then(() => console.log("Done"))
+  }
+>
+  Navigate
+</Link>;
+```
+
 </CodeGroup>
 
 ## Global Configuration
@@ -181,6 +220,19 @@ createInertiaApp({
 
 ```js Svelte icon="s"
 import { createInertiaApp } from "@inertiajs/svelte";
+
+createInertiaApp({
+  // ...
+  defaults: {
+    visitOptions: (href, options) => {
+      return { viewTransition: true };
+    },
+  },
+});
+```
+
+```jsx Solid icon="cube"
+import { createInertiaApp } from "@inertiajs/solid";
 
 createInertiaApp({
   // ...
@@ -311,6 +363,32 @@ export default function Dashboard() {
     height: 40px;
 }
 </style>
+```
+
+```jsx Solid icon="cube"
+// Profile.jsx
+export default function Profile() {
+    return <img src="/avatar.jpg" alt="User" class="avatar-large" />
+}
+
+// CSS
+.avatar-large {
+    view-transition-name: user-avatar;
+    width: auto;
+    height: 200px;
+}
+
+// Dashboard.jsx
+export default function Dashboard() {
+    return <img src="/avatar.jpg" alt="User" class="avatar-small" />
+}
+
+// CSS
+.avatar-small {
+    view-transition-name: user-avatar;
+    width: auto;
+    height: 40px;
+}
 ```
 
 </CodeGroup>

@@ -4,6 +4,7 @@ title: HTTP Requests
 
 import { ClientSpecific } from "/snippets/client-specific.jsx"
 import { ReactSpecific } from "/snippets/react-specific.jsx"
+import { SolidSpecific } from "/snippets/solid-specific.jsx"
 import { SvelteSpecific } from "/snippets/svelte-specific.jsx"
 import { VueSpecific } from "/snippets/vue-specific.jsx"
 
@@ -87,7 +88,44 @@ function search() {
 {/if}
 ```
 
+```jsx Solid icon="cube"
+import { Show } from 'solid-js'
+import { useHttp } from '@inertiajs/solid'
+
+export default function Search() {
+    const http = useHttp({
+        query: '',
+    })
+
+    function search(e) {
+        http.setData('query', e.currentTarget.value)
+        http.get('/api/search', {
+            onSuccess: (response) => {
+                console.log(response)
+            },
+        })
+    }
+
+    return (
+        <>
+            <input value={http.data.query} onInput={search} />
+            <Show when={http.processing}>
+                <div>Searching...</div>
+            </Show>
+        </>
+    )
+}
+```
+
 </CodeGroup>
+
+<SolidSpecific>
+
+<Note>
+  Do not destructure reactive properties (`data`, `errors`, `processing`, `progress`, `isDirty`, `response`, etc.) from `useHttp()`. Keep the returned `http` object and read `http.data.query`, `http.processing`, and `http.errors` directly so Solid's fine-grained reactivity stays intact. Like `useForm()`, `http.setData()` also accepts Solid 2.0-style block draft mutators (for example, `http.setData((draft) => { draft.query = 'inertia' })`).
+</Note>
+
+</SolidSpecific>
 
 Unlike router visits, `useHttp` requests do not trigger page navigation or interact with Inertia's page lifecycle. They are plain HTTP requests that return JSON responses.
 
@@ -120,6 +158,16 @@ submit(method, url, options)
 ```
 
 ```js Svelte icon="s"
+http.get(url, options)
+http.post(url, options)
+http.put(url, options)
+http.patch(url, options)
+http.delete(url, options)
+http.query(url, options)
+http.submit(method, url, options)
+```
+
+```js Solid icon="cube"
 http.get(url, options)
 http.post(url, options)
 http.put(url, options)
@@ -163,6 +211,14 @@ const response = await http.post('/api/comments', {
 })
 ```
 
+```js Solid icon="cube"
+const response = await http.post('/api/comments', {
+    onError: (errors) => {
+        console.log(errors)
+    },
+})
+```
+
 </CodeGroup>
 
 ## Multiple Requests
@@ -186,6 +242,11 @@ const search = useHttp({ query: '' })
 const upload = useHttp({ file: null })
 ```
 
+```js Solid icon="cube"
+const search = useHttp({ query: '' })
+const upload = useHttp({ file: null })
+```
+
 </CodeGroup>
 
 ## Reactive State
@@ -201,6 +262,14 @@ The `useHttp` hook exposes the same reactive properties as `useForm`:
 | `wasSuccessful` | `boolean` | Whether the last request was successful |
 | `recentlySuccessful` | `boolean` | `true` for two seconds after a successful request |
 | `isDirty` | `boolean` | Whether the data differs from its defaults |
+
+<SolidSpecific>
+
+<Note>
+  `http.data` and `http.errors` are Solid stores that preserve object identity across nested updates. When reacting to changes in `createEffect`, track specific keys (e.g. `() => http.errors.email`) or `{ ...http.errors }` instead of `() => http.errors`.
+</Note>
+
+</SolidSpecific>
 
 ## Validation Errors
 
@@ -288,6 +357,45 @@ function save() {
 <button onclick={save} disabled={http.processing}>Save</button>
 ```
 
+```jsx Solid icon="cube"
+import { Show } from 'solid-js'
+import { useHttp } from '@inertiajs/solid'
+
+export default function CreateUser() {
+    const http = useHttp({
+        name: '',
+        email: '',
+    })
+
+    function save(e) {
+        e.preventDefault()
+        http.post('/api/users')
+    }
+
+    return (
+        <form onSubmit={save}>
+            <input
+                value={http.data.name}
+                onInput={(e) => http.setData('name', e.currentTarget.value)}
+            />
+            <Show when={http.errors.name}>
+                <div>{http.errors.name}</div>
+            </Show>
+
+            <input
+                value={http.data.email}
+                onInput={(e) => http.setData('email', e.currentTarget.value)}
+            />
+            <Show when={http.errors.email}>
+                <div>{http.errors.email}</div>
+            </Show>
+
+            <button type="submit" disabled={http.processing}>Save</button>
+        </form>
+    )
+}
+```
+
 </CodeGroup>
 
 ## Displaying All Errors
@@ -315,6 +423,15 @@ const http = useHttp({
 ```
 
 ```js Svelte icon="s"
+const http = useHttp({
+    name: '',
+    email: '',
+}).withAllErrors()
+
+// http.errors.name === ['Name is required.', 'Name must be at least 3 characters.']
+```
+
+```js Solid icon="cube"
 const http = useHttp({
     name: '',
     email: '',
@@ -391,6 +508,30 @@ function upload() {
 <button onclick={upload} disabled={http.processing}>Upload</button>
 ```
 
+```jsx Solid icon="cube"
+import { Show } from 'solid-js'
+import { useHttp } from '@inertiajs/solid'
+
+export default function Upload() {
+    const http = useHttp({
+        file: null,
+    })
+
+    return (
+        <>
+            <input
+                type="file"
+                onChange={(e) => http.setData('file', e.currentTarget.files?.[0] ?? null)}
+            />
+            <Show when={http.progress}>
+                {(progress) => <progress value={progress().percentage} max="100" />}
+            </Show>
+            <button onClick={() => http.post('/api/uploads')} disabled={http.processing}>Upload</button>
+        </>
+    )
+}
+```
+
 </CodeGroup>
 
 ## Canceling Requests
@@ -410,6 +551,10 @@ cancel()
 ```
 
 ```js Svelte icon="s"
+http.cancel()
+```
+
+```js Solid icon="cube"
 http.cancel()
 ```
 
@@ -437,6 +582,12 @@ post('/api/likes')
 ```
 
 ```js Svelte icon="s"
+http.optimistic((data) => ({
+    likes: data.likes + 1,
+})).post('/api/likes')
+```
+
+```js Solid icon="cube"
 http.optimistic((data) => ({
     likes: data.likes + 1,
 })).post('/api/likes')
@@ -536,6 +687,15 @@ const http = useHttp({
 }).withPrecognition('post', '/api/users')
 ```
 
+```js Solid icon="cube"
+import { useHttp } from '@inertiajs/solid'
+
+const http = useHttp({
+    name: '',
+    email: '',
+}).withPrecognition('post', '/api/users')
+```
+
 </CodeGroup>
 
 Once enabled, the `validate()`, `touch()`, `touched()`, `valid()`, and `invalid()` methods become available, working identically to [form precognition](/v3/the-basics/forms#precognition-1).
@@ -559,6 +719,12 @@ const http = useHttp('SearchData', {
 ```
 
 ```js Svelte icon="s"
+const http = useHttp('SearchData', {
+    query: '',
+})
+```
+
+```js Solid icon="cube"
 const http = useHttp('SearchData', {
     query: '',
 })

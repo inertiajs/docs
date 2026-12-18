@@ -2,6 +2,8 @@
 title: Remembering State
 ---
 
+import { SolidSpecific } from "/snippets/solid-specific.jsx";
+
 When navigating browser history, Inertia restores pages using prop data cached in history state. However, Inertia does not restore local page component state since this is beyond its reach. This can lead to outdated pages in your browser history.
 
 For example, if a user partially completes a form, then navigates away, and then returns back, the form will be reset and their work will be lost.
@@ -48,7 +50,27 @@ const form = useRemember({
 // ...
 ```
 
+```jsx Solid icon="cube"
+import { useRemember } from "@inertiajs/solid";
+
+export default function Profile() {
+  const [formState, setFormState] = useRemember({
+    first_name: null,
+    last_name: null,
+    // ...
+  });
+
+  // ...
+}
+```
+
 </CodeGroup>
+
+<SolidSpecific>
+<Note>
+  `useRemember(initialState, key)` returns a Solid signal tuple `[state, setState]`. Read the current value by calling `state()` inside JSX, `createMemo()`, or a split `createEffect(compute, apply)`, and update it with `setState(...)`.
+</Note>
+</SolidSpecific>
 
 Now, whenever your local `form` state changes, Inertia will automatically save this data to the history state and will also restore it on history navigation.
 
@@ -94,6 +116,20 @@ const form = useRemember(
   },
   "Users/Create",
 );
+```
+
+```jsx Solid icon="cube"
+import { useRemember } from "@inertiajs/solid";
+
+export default function Profile() {
+  const [formState, setFormState] = useRemember(
+    {
+      first_name: null,
+      last_name: null,
+    },
+    "Users/Create",
+  );
+}
 ```
 
 </CodeGroup>
@@ -142,6 +178,21 @@ const form = useRemember(
 );
 ```
 
+```jsx Solid icon="cube"
+import { useRemember } from "@inertiajs/solid";
+import { untrack } from "solid-js";
+
+export default function Profile(props) {
+  const [formState, setFormState] = useRemember(
+    untrack(() => ({
+      first_name: props.user.first_name,
+      last_name: props.user.last_name,
+    })),
+    untrack(() => `Users/Edit:${props.user.id}`),
+  );
+}
+```
+
 </CodeGroup>
 
 ## Form Helper
@@ -169,6 +220,14 @@ import { useForm } from "@inertiajs/svelte";
 
 const form = useForm("CreateUser", data);
 const form = useForm(`EditUser:${user.id}`, data);
+```
+
+```js Solid icon="cube"
+import { useForm } from "@inertiajs/solid";
+import { untrack } from "solid-js";
+
+const form = useForm("CreateUser", data);
+const form = useForm(untrack(() => `EditUser:${props.user.id}`), data);
 ```
 
 </CodeGroup>
@@ -205,6 +264,16 @@ let data = router.restore("my-key");
 
 ```js Svelte icon="s"
 import { router } from "@inertiajs/svelte";
+
+// Save local component state to history state
+router.remember(data, "my-key");
+
+// Restore local component state from history state
+let data = router.restore("my-key");
+```
+
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
 
 // Save local component state to history state
 router.remember(data, "my-key");

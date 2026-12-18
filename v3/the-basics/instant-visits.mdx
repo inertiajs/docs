@@ -34,6 +34,14 @@ import { inertia, Link } from '@inertiajs/svelte'
 <Link href="/dashboard" component="Dashboard">Dashboard</Link>
 ```
 
+```jsx Solid icon="cube"
+import { Link } from "@inertiajs/solid";
+
+<Link href="/dashboard" component="Dashboard">
+  Dashboard
+</Link>;
+```
+
 </CodeGroup>
 
 When clicked, Inertia immediately renders the `Dashboard` component while the server request fires in the background. The full props are merged in when the response arrives.
@@ -104,6 +112,18 @@ import { Link } from '@inertiajs/svelte'
 </Link>
 ```
 
+```jsx Solid icon="cube"
+import { Link } from "@inertiajs/solid";
+
+<Link
+  href="/posts/1"
+  component="Posts/Show"
+  pageProps={{ title: "Loading..." }}
+>
+  View Post
+</Link>;
+```
+
 </CodeGroup>
 
 When `pageProps` is provided as an object, shared props are not automatically carried over. You are in full control of the intermediate page's props.
@@ -149,6 +169,15 @@ import { show } from 'App/Http/Controllers/PostController'
 <Link href={show(1)} instant>View Post</Link>
 ```
 
+```jsx Solid icon="cube"
+import { Link } from "@inertiajs/solid";
+import { show } from "App/Http/Controllers/PostController";
+
+<Link href={show(1)} instant>
+  View Post
+</Link>;
+```
+
 </CodeGroup>
 
 The `instant` prop is also available on the `Form` component.
@@ -180,6 +209,15 @@ import { store } from 'App/Http/Controllers/PostController'
 <Form action={store()} instant>
   <!-- ... -->
 </Form>
+```
+
+```jsx Solid icon="cube"
+import { Form } from "@inertiajs/solid";
+import { store } from "App/Http/Controllers/PostController";
+
+<Form action={store()} instant>
+  {/* ... */}
+</Form>;
 ```
 
 </CodeGroup>

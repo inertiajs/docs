@@ -4,6 +4,7 @@ title: File Uploads
 
 import { GoSpecific } from "/snippets/go-specific.jsx";
 import { RustSpecific } from "/snippets/rust-specific.jsx";
+import { SolidSpecific } from "/snippets/solid-specific.jsx";
 
 ## `FormData` Conversion
 
@@ -31,6 +32,14 @@ router.post("/users", data, {
 
 ```js Svelte icon="s"
 import { router } from "@inertiajs/svelte";
+
+router.post("/users", data, {
+  forceFormData: true,
+});
+```
+
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
 
 router.post("/users", data, {
   forceFormData: true,
@@ -131,7 +140,56 @@ return (
 </form>
 ```
 
+```jsx Solid icon="cube"
+import { Show } from "solid-js";
+import { useForm } from "@inertiajs/solid";
+
+export default function CreateUser() {
+  const form = useForm({
+    name: "",
+    avatar: null,
+  });
+
+  function submit(e) {
+    e.preventDefault();
+    form.post("/users");
+  }
+
+  return (
+    <form onSubmit={submit}>
+      <input
+        type="text"
+        value={form.data.name}
+        onInput={(e) => form.setData("name", e.currentTarget.value)}
+      />
+      <input
+        type="file"
+        onChange={(e) =>
+          form.setData("avatar", e.currentTarget.files?.[0] ?? null)
+        }
+      />
+      <Show when={form.progress}>
+        {(progress) => (
+          <progress value={progress().percentage} max="100">
+            {progress().percentage}%
+          </progress>
+        )}
+      </Show>
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
+
 </CodeGroup>
+
+<SolidSpecific>
+
+<Note>
+  Keep the `form` object returned by `useForm()` intact instead of destructuring reactive properties like `data` or `progress`. Use `onInput` for live text input updates and `onChange` for file inputs (`e.currentTarget.files?.[0]`).
+</Note>
+
+</SolidSpecific>
 
 This example uses the [Inertia form helper](/v3/the-basics/forms#form-helper) for convenience, since the form helper provides easy access to the current upload progress. However, you are free to submit your forms using [manual Inertia visits](/v3/the-basics/manual-visits) as well.
 
@@ -183,6 +241,15 @@ import { router } from "@inertiajs/svelte";
 router.post(`/users/${user.id}`, {
   _method: "put",
   avatar: form.avatar,
+});
+```
+
+```js Solid icon="cube"
+import { router } from "@inertiajs/solid";
+
+router.post(`/users/${user.id}`, {
+  _method: "put",
+  avatar: form.data.avatar,
 });
 ```
 

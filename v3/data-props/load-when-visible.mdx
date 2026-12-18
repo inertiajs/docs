@@ -2,6 +2,8 @@
 title: Load When Visible
 ---
 
+import { SolidSpecific } from "/snippets/solid-specific.jsx";
+
 Inertia supports lazy loading data on scroll using the Intersection Observer API. It provides the `WhenVisible` component as a convenient way to load data when an element becomes visible in the viewport.
 
 The `WhenVisible` component accepts a `data` prop that specifies the key of the prop to load. It also accepts a `fallback` prop that specifies a component to render while the data is loading. The `WhenVisible` component should wrap the component that depends on the data.
@@ -54,6 +56,21 @@ export default () => (
 </WhenVisible>
 ```
 
+```jsx Solid icon="cube"
+import { WhenVisible } from "@inertiajs/solid";
+import { For } from "solid-js";
+
+export default function Users(props) {
+  return (
+    <WhenVisible data="permissions" fallback={<div>Loading...</div>}>
+      <For each={props.permissions}>
+        {(permission) => <div>{/* ... */}</div>}
+      </For>
+    </WhenVisible>
+  );
+}
+```
+
 </CodeGroup>
 
 If you'd like to load multiple props when an element becomes visible, you can provide an array to the `data` prop.
@@ -100,6 +117,18 @@ export default () => (
 
     <!-- Props are now loaded -->
 </WhenVisible>
+```
+
+```jsx Solid icon="cube"
+import { WhenVisible } from "@inertiajs/solid";
+
+export default function Users(props) {
+  return (
+    <WhenVisible data={["teams", "users"]} fallback={<div>Loading...</div>}>
+      {/* Props are now loaded */}
+    </WhenVisible>
+  );
+}
 ```
 
 </CodeGroup>
@@ -160,6 +189,25 @@ export default () => (
 </WhenVisible>
 ```
 
+```jsx Solid icon="cube"
+import { WhenVisible } from "@inertiajs/solid";
+import { For } from "solid-js";
+
+export default function Users(props) {
+  return (
+    <WhenVisible
+      data="permissions"
+      buffer={500}
+      fallback={<div>Loading...</div>}
+    >
+      <For each={props.permissions}>
+        {(permission) => <div>{/* ... */}</div>}
+      </For>
+    </WhenVisible>
+  );
+}
+```
+
 </CodeGroup>
 
 In the above example, the data will start loading 500 pixels before the element is visible.
@@ -200,6 +248,18 @@ export default () => (
 <WhenVisible data="products" as="span">
     <!-- ... -->
 </WhenVisible>
+```
+
+```jsx Solid icon="cube"
+import { WhenVisible } from "@inertiajs/solid";
+
+export default function Products() {
+  return (
+    <WhenVisible data="products" as="span">
+      <ProductsChildComponent />
+    </WhenVisible>
+  );
+}
 ```
 
 </CodeGroup>
@@ -246,6 +306,18 @@ export default () => (
 <WhenVisible data="products" always>
     <!-- ... -->
 </WhenVisible>
+```
+
+```jsx Solid icon="cube"
+import { WhenVisible } from "@inertiajs/solid";
+
+export default function Products() {
+  return (
+    <WhenVisible data="products" always>
+      <ProductsChildComponent />
+    </WhenVisible>
+  );
+}
 ```
 
 </CodeGroup>
@@ -311,7 +383,33 @@ export default () => (
 </WhenVisible>
 ```
 
+```jsx Solid icon="cube"
+import { WhenVisible } from "@inertiajs/solid";
+import { Show } from "solid-js";
+
+export default function Users() {
+  return (
+    <WhenVisible data="permissions" always fallback={<div>Loading...</div>}>
+      {(slot) => (
+        <>
+          <PermissionsChildComponent />
+          <Show when={slot.fetching}>
+            <div>Refreshing...</div>
+          </Show>
+        </>
+      )}
+    </WhenVisible>
+  );
+}
+```
+
 </CodeGroup>
+
+<SolidSpecific>
+<Note>
+  In `<WhenVisible>{(slot) => ...}</WhenVisible>`, `slot.fetching` is a reactive getter — do not destructure `slot` (for example, `({ fetching }) => ...`), as that breaks reactivity.
+</Note>
+</SolidSpecific>
 
 ## Preserving Errors
 
@@ -334,6 +432,12 @@ The `WhenVisible` component sets `preserveErrors: true` by default, ensuring tha
 ```svelte Svelte icon="s"
 <WhenVisible data="comments" params={{ preserveErrors: false }}>
     <!-- ... -->
+</WhenVisible>
+```
+
+```jsx Solid icon="cube"
+<WhenVisible data="comments" params={{ preserveErrors: false }}>
+  {/* ... */}
 </WhenVisible>
 ```
 
@@ -421,6 +525,32 @@ export default function CreateUser() {
 <WhenVisible data="permissions">
     <!-- ... -->
 </WhenVisible>
+```
+
+```jsx Solid icon="cube"
+import { useForm, WhenVisible } from "@inertiajs/solid";
+
+export default function CreateUser() {
+  const form = useForm({
+    name: "",
+    email: "",
+  });
+
+  function submit(e) {
+    e.preventDefault();
+    form.post("/users", {
+      except: ["permissions"],
+    });
+  }
+
+  return (
+    <>
+      <form onSubmit={submit}>{/* ... */}</form>
+
+      <WhenVisible data="permissions">{/* ... */}</WhenVisible>
+    </>
+  );
+}
 ```
 
 </CodeGroup>

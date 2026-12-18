@@ -30,6 +30,12 @@ import { inertia, Link } from '@inertiajs/svelte'
 <Link href="/">Home</Link>
 ```
 
+```jsx Solid icon="cube"
+import { Link } from "@inertiajs/solid";
+
+<Link href="/">Home</Link>;
+```
+
 </CodeGroup>
 
 By default, Inertia renders links as anchor `<a>` elements. However, you can change the tag using the `as` prop.
@@ -56,6 +62,15 @@ import { Link } from '@inertiajs/react'
 
 ```svelte Svelte icon="s"
 import { Link } from '@inertiajs/svelte'
+
+<Link href="/logout" method="post" as="button">Logout</Link>
+
+// Renders as...
+<button type="button">Logout</button>
+```
+
+```jsx Solid icon="cube"
+import { Link } from '@inertiajs/solid'
 
 <Link href="/logout" method="post" as="button">Logout</Link>
 
@@ -97,6 +112,14 @@ import { inertia, Link } from '@inertiajs/svelte'
 <Link href="/logout" method="post">Logout</Link>
 ```
 
+```jsx Solid icon="cube"
+import { Link } from "@inertiajs/solid";
+
+<Link href="/logout" method="post" as="button">
+  Logout
+</Link>;
+```
+
 </CodeGroup>
 
 <Badge>v3.10.0+</Badge>
@@ -123,6 +146,14 @@ import { Link } from "@inertiajs/react";
 import { Link } from '@inertiajs/svelte'
 
 <Link href="/products" method="query" data={{ brand: 'Acme' }}>Acme products</Link>
+```
+
+```jsx Solid icon="cube"
+import { Link } from "@inertiajs/solid";
+
+<Link href="/products" method="query" data={{ brand: "Acme" }}>
+  Acme products
+</Link>;
 ```
 
 </CodeGroup>
@@ -156,6 +187,13 @@ import { show } from 'App/Http/Controllers/UserController'
 <Link href={show(1)}>John Doe</Link>
 ```
 
+```jsx Solid icon="cube"
+import { Link } from "@inertiajs/solid";
+import { show } from "App/Http/Controllers/UserController";
+
+<Link href={show(1)}>John Doe</Link>;
+```
+
 </CodeGroup>
 
 ## Data
@@ -184,6 +222,14 @@ import { inertia, Link } from '@inertiajs/svelte'
 <button use:inertia={{ href: '/endpoint', method: 'post', data: { foo: bar } }} type="button">Save</button>
 
 <Link href="/endpoint" method="post" data={{ foo: bar }}>Save</Link>
+```
+
+```jsx Solid icon="cube"
+import { Link } from "@inertiajs/solid";
+
+<Link href="/endpoint" method="post" data={{ foo: bar }}>
+  Save
+</Link>;
 ```
 
 </CodeGroup>
@@ -216,6 +262,14 @@ import { inertia, Link } from '@inertiajs/svelte'
 <Link href="/endpoint" headers={{ foo: bar }}>Save</Link>
 ```
 
+```jsx Solid icon="cube"
+import { Link } from "@inertiajs/solid";
+
+<Link href="/endpoint" headers={{ foo: bar }}>
+  Save
+</Link>;
+```
+
 </CodeGroup>
 
 ## Browser History
@@ -244,6 +298,14 @@ import { inertia, Link } from '@inertiajs/svelte'
 <a href="/" use:inertia={{ replace: true }}>Home</a>
 
 <Link href="/" replace>Home</Link>
+```
+
+```jsx Solid icon="cube"
+import { Link } from "@inertiajs/solid";
+
+<Link replace href="/">
+  Home
+</Link>;
 ```
 
 </CodeGroup>
@@ -280,6 +342,21 @@ import { inertia, Link } from '@inertiajs/svelte'
 <Link href="/search" data={{ query }} preserveState>Search</Link>
 ```
 
+```jsx Solid icon="cube"
+import { Link } from '@inertiajs/solid'
+import { createSignal } from 'solid-js'
+
+const [query, setQuery] = createSignal('')
+
+<input
+    type="text"
+    value={query()}
+    onInput={(e) => setQuery(e.currentTarget.value)}
+/>
+
+<Link href="/search" data={{ query: query() }} preserveState>Search</Link>
+```
+
 </CodeGroup>
 
 ## Scroll Preservation
@@ -308,6 +385,14 @@ import { inertia, Link } from '@inertiajs/svelte'
 <a href="/" use:inertia={{ preserveScroll: true }}>Home</a>
 
 <Link href="/" preserveScroll>Home</Link>
+```
+
+```jsx Solid icon="cube"
+import { Link } from "@inertiajs/solid";
+
+<Link preserveScroll href="/">
+  Home
+</Link>;
 ```
 
 </CodeGroup>
@@ -342,6 +427,14 @@ import { inertia, Link } from '@inertiajs/svelte'
 <Link href="/users?active=true" only={['users']}>Show active</Link>
 ```
 
+```jsx Solid icon="cube"
+import { Link } from "@inertiajs/solid";
+
+<Link href="/users?active=true" only={["users"]}>
+  Show active
+</Link>;
+```
+
 </CodeGroup>
 
 For more information on this topic, check out the complete documentation on [partial reloads](/v3/data-props/partial-reloads).
@@ -370,6 +463,14 @@ import { Link } from "@inertiajs/react";
 import { Link } from '@inertiajs/svelte'
 
 <Link href="/another-page" viewTransition>Navigate</Link>
+```
+
+```jsx Solid icon="cube"
+import { Link } from "@inertiajs/solid";
+
+<Link href="/another-page" viewTransition>
+  Navigate
+</Link>;
 ```
 
 </CodeGroup>
@@ -435,6 +536,24 @@ import { inertia, Link, page } from '@inertiajs/svelte'
 
 // Component starts with (Users/Index, Users/Create, Users/Show, etc.)...
 <Link href="/users" class={page.component.startsWith('Users') ? 'active' : ''}>Users</Link>
+```
+
+```jsx Solid icon="cube"
+import { Link, usePage } from '@inertiajs/solid'
+
+const page = usePage()
+
+// URL exact match...
+<Link href="/users" class={{ active: page.url === '/users' }}>Users</Link>
+
+// Component exact match...
+<Link href="/users" class={{ active: page.component === 'Users/Index' }}>Users</Link>
+
+// URL starts with (/users, /users/create, /users/1, etc.)...
+<Link href="/users" class={{ active: page.url.startsWith('/users') }}>Users</Link>
+
+// Component starts with (Users/Index, Users/Create, Users/Show, etc.)...
+<Link href="/users" class={{ active: page.component.startsWith('Users') }}>Users</Link>
 ```
 
 </CodeGroup>

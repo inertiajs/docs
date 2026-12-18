@@ -52,6 +52,18 @@ router.post("/users", {
 });
 ```
 
+```js Solid icon="cube"
+import { router, usePage } from "@inertiajs/solid";
+
+const page = usePage();
+
+router.post("/users", {
+  _token: page.props.csrf_token,
+  name: "John Doe",
+  email: "john.doe@example.com",
+});
+```
+
 </CodeGroup>
 
 You can even use Inertia's [shared data](/v3/data-props/shared-data) functionality to automatically include the `csrf_token` with each response.

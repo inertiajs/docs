@@ -2,6 +2,8 @@
 title: Deferred Props
 ---
 
+import { SolidSpecific } from "/snippets/solid-specific.jsx";
+
 Inertia's deferred props feature allows you to defer the loading of certain page data until after the initial page render. This can be useful for improving the perceived performance of your app by allowing the initial page render to happen as quickly as possible.
 
 ## Server-Side
@@ -197,6 +199,21 @@ export default () => (
 </Deferred>
 ```
 
+```jsx Solid icon="cube"
+import { Deferred } from "@inertiajs/solid";
+import { For } from "solid-js";
+
+export default function Users(props) {
+  return (
+    <Deferred data="permissions" fallback={<div>Loading...</div>}>
+      <For each={props.permissions}>
+        {(permission) => <div>{/* ... */}</div>}
+      </For>
+    </Deferred>
+  );
+}
+```
+
 </CodeGroup>
 
 ## Multiple Deferred Props
@@ -245,6 +262,18 @@ export default () => (
 
     <!-- Props are now loaded -->
 </Deferred>
+```
+
+```jsx Solid icon="cube"
+import { Deferred } from "@inertiajs/solid";
+
+export default function Users(props) {
+  return (
+    <Deferred data={["teams", "users"]} fallback={<div>Loading...</div>}>
+      {/* Props are now loaded */}
+    </Deferred>
+  );
+}
 ```
 
 </CodeGroup>
@@ -311,7 +340,32 @@ export default () => (
 </Deferred>
 ```
 
+```jsx Solid icon="cube"
+import { Deferred } from "@inertiajs/solid";
+import { For } from "solid-js";
+
+export default function Users(props) {
+  return (
+    <Deferred data="permissions" fallback={<div>Loading...</div>}>
+      {(slot) => (
+        <div class={{ "opacity-50": slot.reloading }}>
+          <For each={props.permissions}>
+            {(permission) => <div>{/* ... */}</div>}
+          </For>
+        </div>
+      )}
+    </Deferred>
+  );
+}
+```
+
 </CodeGroup>
+
+<SolidSpecific>
+<Note>
+  In `<Deferred data="...">{(slot) => ...}</Deferred>` (and in the `rescue` render prop), `slot.reloading` is a reactive getter — do not destructure `slot`, as that breaks reactivity. The same applies to `useProp("...")`: keep the returned object (`const users = useProp("users")`) and read `users.value`, `users.loading`, and `users.loaded` without destructuring.
+</Note>
+</SolidSpecific>
 
 The `reloading` prop is `false` on the initial load and becomes `true` whenever a partial reload is in progress for the deferred keys. It returns to `false` once the reload completes.
 
@@ -434,6 +488,35 @@ export default () => (
         <!-- ... -->
     {/each}
 </Deferred>
+```
+
+```jsx Solid icon="cube"
+import { Deferred, router } from "@inertiajs/solid";
+import { For } from "solid-js";
+
+export default function Users(props) {
+  return (
+    <Deferred
+      data="permissions"
+      fallback={<div>Loading...</div>}
+      rescue={(slot) => (
+        <div>
+          <p>Failed to load permissions.</p>
+          <button
+            disabled={slot.reloading}
+            onClick={() => router.reload({ only: ["permissions"] })}
+          >
+            Retry
+          </button>
+        </div>
+      )}
+    >
+      <For each={props.permissions}>
+        {(permission) => <div>{/* ... */}</div>}
+      </For>
+    </Deferred>
+  );
+}
 ```
 
 </CodeGroup>

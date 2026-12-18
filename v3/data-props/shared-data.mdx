@@ -2,6 +2,8 @@
 title: Shared Data
 ---
 
+import { SolidSpecific } from "/snippets/solid-specific.jsx";
+
 Sometimes you need to access specific pieces of data on numerous pages within your application. For example, you may need to display the current user in the site header. Passing this data manually in each response across your entire application is cumbersome. Thankfully, there is a better option: shared data.
 
 ## Sharing Data
@@ -296,7 +298,28 @@ export default function Layout({ children }) {
 </main>
 ```
 
+```jsx Solid icon="cube"
+import { usePage } from "@inertiajs/solid";
+
+export default function Layout(props) {
+  const page = usePage();
+
+  return (
+    <main>
+      <header>You are logged in as: {page.props.auth.user.name}</header>
+      <article>{props.children}</article>
+    </main>
+  );
+}
+```
+
 </CodeGroup>
+
+<SolidSpecific>
+<Note>
+  `usePage()` returns a reactive Solid store proxy. Do not destructure `page.props` (for example, `const { auth } = usePage().props`), as that breaks reactivity. Access `page.props.auth.user` directly inside JSX, `createMemo()`, or a split `createEffect(compute, apply)`.
+</Note>
+</SolidSpecific>
 
 ## TypeScript
 

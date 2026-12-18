@@ -2,6 +2,8 @@
 title: Live Props
 ---
 
+import { SolidSpecific } from "/snippets/solid-specific.jsx";
+
 Sometimes you may wish to keep a prop in sync with your server without any user interaction. Live props listen for your broadcast events and refresh the props those events affect, making them ideal for order statuses, unread counts, or dashboard metrics.
 
 Live props are refreshed using [partial reloads](/v3/data-props/partial-reloads), so the client receives whatever your controller returns at that moment. Events may also [carry the new values](#broadcasting-values) themselves.
@@ -143,7 +145,31 @@ createInertiaApp({
 });
 ```
 
+```js Solid icon="cube"
+import { createInertiaApp } from "@inertiajs/solid";
+import { configureEcho, echo } from "@inertiajs/solid/echo";
+import Echo from "laravel-echo";
+
+configureEcho(
+  new Echo({
+    broadcaster: "reverb",
+    // ...
+  }),
+);
+
+createInertiaApp({
+  live: echo(),
+  // ...
+});
+```
+
 </CodeGroup>
+
+<SolidSpecific>
+<Note>
+  Import both `configureEcho` and `echo` from `@inertiajs/solid/echo`. Pass a `laravel-echo` `Echo` instance (or a lazy resolver function `() => echoInstance`) to `configureEcho()`, or expose it globally on `window.Echo`, then pass `live: echo()` to `createInertiaApp()`.
+</Note>
+</SolidSpecific>
 
 You may pass a `resolve` callback to `echo()` to use a different Echo instance, such as one created with `laravel-echo` directly.
 
@@ -172,6 +198,16 @@ createInertiaApp({
 ```js Svelte icon="s"
 import { createInertiaApp } from "@inertiajs/svelte";
 import { echo } from "@inertiajs/svelte/echo";
+
+createInertiaApp({
+  live: echo({ resolve: () => window.Echo }),
+  // ...
+});
+```
+
+```js Solid icon="cube"
+import { createInertiaApp } from "@inertiajs/solid";
+import { echo } from "@inertiajs/solid/echo";
 
 createInertiaApp({
   live: echo({ resolve: () => window.Echo }),
@@ -433,6 +469,16 @@ createInertiaApp({
 });
 ```
 
+```js Solid icon="cube"
+import { createInertiaApp } from "@inertiajs/solid";
+import { echo } from "@inertiajs/solid/echo";
+
+createInertiaApp({
+  live: echo({ throttle: 2000 }),
+  // ...
+});
+```
+
 </CodeGroup>
 
 A prop may also define its own throttle.
@@ -597,7 +643,27 @@ export default () => {
 </div>
 ```
 
+```jsx Solid icon="cube"
+import { useProp } from "@inertiajs/solid";
+
+export default function Order() {
+  const order = useProp("order");
+
+  return (
+    <div class={{ "opacity-50": order.loading }}>
+      {order.value.status}
+    </div>
+  );
+}
+```
+
 </CodeGroup>
+
+<SolidSpecific>
+<Note>
+  `useProp()` returns an object with reactive `value`, `loading`, and `loaded` getters. Do not destructure it — keep the returned object (`const order = useProp("order")`) and read `order.value`, `order.loading`, and `order.loaded` directly.
+</Note>
+</SolidSpecific>
 
 The hook also returns a `loaded` value, which is useful for live props that are also [deferred](/v3/data-props/deferred-props).
 
@@ -667,6 +733,13 @@ socketId.resolveUsing(null);
 
 ```js Svelte icon="s"
 import { socketId } from "@inertiajs/svelte";
+
+socketId.resolveUsing(() => mySocket.id);
+socketId.resolveUsing(null);
+```
+
+```js Solid icon="cube"
+import { socketId } from "@inertiajs/solid";
 
 socketId.resolveUsing(() => mySocket.id);
 socketId.resolveUsing(null);
