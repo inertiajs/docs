@@ -122,7 +122,7 @@ export default function Search() {
 <SolidSpecific>
 
 <Note>
-  Do not destructure reactive properties (`data`, `errors`, `processing`, `progress`, `isDirty`, `response`, etc.) from `useHttp()`. Keep the returned `http` object and read `http.data.query`, `http.processing`, and `http.errors` directly so Solid's fine-grained reactivity stays intact.
+  Do not destructure reactive properties (`data`, `errors`, `processing`, `progress`, `isDirty`, `response`, etc.) from `useHttp()`. Keep the returned `http` object and read `http.data.query`, `http.processing`, and `http.errors` directly so Solid's fine-grained reactivity stays intact. Like `useForm()`, `http.setData()` also accepts Solid 2.0-style block draft mutators (for example, `http.setData((draft) => { draft.query = 'inertia' })`).
 </Note>
 
 </SolidSpecific>

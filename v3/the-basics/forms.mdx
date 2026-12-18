@@ -2013,6 +2013,24 @@ export default function Login() {
   Do not destructure reactive properties (`data`, `errors`, `processing`, `progress`, `isDirty`, `wasSuccessful`, `recentlySuccessful`) from `useForm()`. Keep the returned `form` object and access `form.data.email`, `form.errors.email`, and `form.processing` directly. Use `onInput` for live text inputs and `onChange` for checkboxes, selects, and file inputs. Note also that `form.data` and `form.errors` are Solid stores that preserve object identity across nested updates, so in `createEffect` track specific keys or `{ ...form.errors }` rather than `() => form.errors`.
 </Note>
 
+In addition to key/value updates (`form.setData("user.name", "Alice")`) and immutable callbacks, `form.setData()` also supports Solid 2.0-style block draft mutators:
+
+```js
+// Block draft mutator (Solid 2.0 style)
+form.setData((draft) => {
+  draft.user.name = "Alice";
+  draft.tags.push("solid");
+});
+
+// Immutable callback (also supported)
+form.setData((prev) => ({
+  ...prev,
+  remember: true,
+}));
+```
+
+Always use a block body (`{ ... }`) for draft mutations—returning a plain object or array matching the root form's kind replaces the entire form.
+
 </SolidSpecific>
 
 To submit the form, you may use the `get`, `post`, `put`, `patch`, `delete`, and `query` methods.
