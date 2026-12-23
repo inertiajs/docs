@@ -173,3 +173,56 @@ Inertia::clearHistory();
 Once the response has rendered on the client, the encryption key will be rotated, rendering the previous history state unreadable.
 
 You can also clear history on the client side by calling `router.clearHistory()`.
+
+## Clearing Across Tabs and Subdomains
+
+Inertia stores the encryption key in session storage, which belongs to a single browser tab on a single domain. By default, clearing the history only rotates the key of the current tab. Other open tabs, and other subdomains of your app, can still decrypt their history.
+
+To clear the history in every tab, enable the `history.clearAcrossTabs` option when [initializing your Inertia app](/v3/installation/client-side-setup#configuring-defaults). Inertia then writes a random value to an `inertia_history` cookie whenever the history is cleared, and every tab drops its key once the cookie changes.
+
+<CodeGroup>
+
+```js Vue icon="vuejs"
+import { createInertiaApp } from "@inertiajs/vue3";
+
+createInertiaApp({
+  // ...
+  defaults: {
+    history: {
+      clearAcrossTabs: true,
+    },
+  },
+});
+```
+
+```jsx React icon="react"
+import { createInertiaApp } from "@inertiajs/react";
+
+createInertiaApp({
+  // ...
+  defaults: {
+    history: {
+      clearAcrossTabs: true,
+    },
+  },
+});
+```
+
+```js Svelte icon="s"
+import { createInertiaApp } from "@inertiajs/svelte";
+
+createInertiaApp({
+  // ...
+  defaults: {
+    history: {
+      clearAcrossTabs: true,
+    },
+  },
+});
+```
+
+</CodeGroup>
+
+If your app runs on several subdomains that share a session, pass the parent domain instead of `true`, such as `clearAcrossTabs: ".example.com"`. Every subdomain should use the same value.
+
+Inertia treats a missing cookie as a cleared history, so your server may also expire the `inertia_history` cookie when the user logs out. A page that is already open in another tab stays on screen until the user navigates.
