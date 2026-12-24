@@ -28,6 +28,7 @@ import { Link } from "@inertiajs/react";
 
 ```svelte Svelte icon="s"
 import { inertia, Link } from '@inertiajs/svelte'
+import { PhoenixSpecific } from "/snippets/phoenix-specific.jsx";
 
 <a href="/dashboard" use:inertia={{ component: 'Dashboard' }}>Dashboard</a>
 
@@ -50,7 +51,7 @@ router.visit("/dashboard", {
 
 ## Shared Props
 
-The Laravel adapter includes a `sharedProps` metadata key in the page response, listing the top-level prop keys registered via <RustSpecific>`HandleInertiaRequests::share()`</RustSpecific><GoSpecific>`inertia.Middleware.Share`</GoSpecific><PhpSpecific>`Inertia::share()`</PhpSpecific>.
+The Laravel adapter includes a `sharedProps` metadata key in the page response, listing the top-level prop keys registered via <RustSpecific>`HandleInertiaRequests::share()`</RustSpecific><GoSpecific>`inertia.Middleware.Share`</GoSpecific><PhpSpecific>`Inertia::share()`</PhpSpecific><PhoenixSpecific>`assign_shared_prop/3` or `inertia_share/1` in the Phoenix adapter, which includes the same key</PhoenixSpecific>.
 
 ```json
 {
@@ -235,3 +236,9 @@ return [
 ```
 
 </CodeGroup>
+
+<PhoenixSpecific>
+
+In Phoenix, the `sharedProps` key only lists props assigned using `assign_shared_prop/3` or `inertia_share/1`, and it is omitted when there are none. To leave a prop out of the list, assign it using `assign_prop/3` instead.
+
+</PhoenixSpecific>

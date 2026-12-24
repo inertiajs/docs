@@ -2,6 +2,8 @@
 title: Server-Side Setup
 ---
 
+import { PhoenixSpecific } from "/snippets/phoenix-specific.jsx";
+
 The first step when installing Inertia is to configure your server-side framework. Inertia maintains official server-side adapters for [Laravel](https://laravel.com/) (Rust, Go, and PHP), and the community maintains [adapters](#other-frameworks) for Rails, Django, Phoenix, and many other frameworks.
 
 Inertia is fine-tuned for Laravel, so the documentation examples on this website utilize Laravel Rust, Laravel Go, and Laravel PHP. For examples of using Inertia with other server-side frameworks, please refer to the framework-specific documentation maintained by the relevant adapter.
@@ -15,6 +17,63 @@ Inertia is fine-tuned for Laravel, so the documentation examples on this website
         Inertia support is built into the framework via the `inertia` Cargo feature, which is enabled by default. New Laravel Rust applications created with `laravel new --rust` come pre-configured with Inertia, React, TypeScript, Tailwind, Vite Plus, `HandleInertiaRequests` in `src/http/middleware`, and `resources/views/app.html`, so no separate installation is required.
 
         </RustSpecific>
+
+        <PhoenixSpecific>
+
+        The easiest way to install the [Phoenix adapter](https://github.com/inertiajs/inertia-phoenix) is with the [Igniter](https://hexdocs.pm/igniter) installer. It adds the dependency and configuration, imports the helpers, registers the plug, replaces your root layout, and scaffolds the client-side entry point for your chosen framework.
+
+        ```bash
+        mix archive.install hex igniter_new
+        mix igniter.install inertia --client-framework react
+        ```
+
+        The installer also accepts the `--camelize-props`, `--history-encrypt`, and `--typescript` options. If you would prefer to install the adapter manually, add `inertia` to the dependencies in your `mix.exs` file.
+
+        ```elixir mix.exs
+        def deps do
+          [
+            {:inertia, "~> 3.0"}
+          ]
+        end
+        ```
+
+        Next, configure the adapter in your `config/config.exs` file. The `endpoint` and `static_paths` options are used to compute your [asset version](/v3/advanced/asset-versioning).
+
+        ```elixir config/config.exs
+        config :inertia,
+          endpoint: MyAppWeb.Endpoint,
+          static_paths: ["/assets/js/app.js"],
+          default_version: "1",
+          camelize_props: false,
+          history: [encrypt: false],
+          ssr: false
+        ```
+
+        Then, import `Inertia.Controller` in your controller helper and `Inertia.HTML` in your HTML helper.
+
+        ```elixir lib/my_app_web.ex
+        defmodule MyAppWeb do
+          def controller do
+            quote do
+              use Phoenix.Controller, formats: [:html, :json]
+
+              import Inertia.Controller
+              # ...
+            end
+          end
+
+          def html do
+            quote do
+              use Phoenix.Component
+
+              import Inertia.HTML
+              # ...
+            end
+          end
+        end
+        ```
+
+        </PhoenixSpecific>
 
         <GoSpecific>
 
@@ -34,7 +93,7 @@ Inertia is fine-tuned for Laravel, so the documentation examples on this website
     </Step>
 
     <Step title="Setup root template">
-        Next, create your <RustSpecific>`resources/views/app.html`</RustSpecific><GoSpecific>`resources/views/app.html`</GoSpecific><PhpSpecific>`resources/views/app.blade.php`</PhpSpecific> root template. This root template will be loaded on the first page visit to your application.
+        Next, create your <RustSpecific>`resources/views/app.html`</RustSpecific><GoSpecific>`resources/views/app.html`</GoSpecific><PhpSpecific>`resources/views/app.blade.php`</PhpSpecific><PhoenixSpecific>`lib/my_app_web/components/layouts/root.html.heex`</PhoenixSpecific> root template. This root template will be loaded on the first page visit to your application.
 
         <CodeGroup>
 
@@ -84,6 +143,24 @@ Inertia is fine-tuned for Laravel, so the documentation examples on this website
         </html>
         ```
 
+        ```heex Phoenix icon="/images/phoenix.svg" lib/my_app_web/components/layouts/root.html.heex
+        <!DOCTYPE html>
+        <html lang="en">
+          <head>
+            <meta charset="utf-8" />
+            <meta name="viewport" content="width=device-width, initial-scale=1" />
+            <meta name="csrf-token" content={get_csrf_token()} />
+            <.inertia_title>{assigns[:page_title]}</.inertia_title>
+            <.inertia_head content={@inertia_head} />
+            <link phx-track-static rel="stylesheet" href={~p"/assets/css/app.css"} />
+            <script type="module" defer phx-track-static src={~p"/assets/js/app.js"} />
+          </head>
+          <body>
+            {@inner_content}
+          </body>
+        </html>
+        ```
+
         </CodeGroup>
 
         <RustSpecific>
@@ -91,6 +168,12 @@ Inertia is fine-tuned for Laravel, so the documentation examples on this website
         For React applications, `{{ vite_react_refresh() }}` enables Fast Refresh in development, and passing the current page component to `{{ vite(...) }}` [preloads the initial page](/v3/advanced/code-splitting#preloading-the-initial-page).
 
         </RustSpecific>
+
+        <PhoenixSpecific>
+
+        The `<.inertia_title>` component renders a `<title>` tag that the Inertia client keeps in sync during navigation, and `<.inertia_head>` outputs the head elements produced by [server-side rendering](/v3/advanced/server-side-rendering). The Inertia page itself is rendered through `@inner_content`.
+
+        </PhoenixSpecific>
 
         <GoSpecific>
 
@@ -104,7 +187,7 @@ Inertia is fine-tuned for Laravel, so the documentation examples on this website
 
         </PhpSpecific>
 
-        By default, Inertia renders a `<div>` element with an `id` of `app` as the mounting point for your JavaScript application. You may customize the `id` via <RustSpecific>`HandleInertiaRequests::configure`</RustSpecific><GoSpecific>the `RootID` field of `inertia.Middleware`</GoSpecific><PhpSpecific>the `<x-inertia::app>` component</PhpSpecific>.
+        By default, Inertia renders a `<div>` element with an `id` of `app` as the mounting point for your JavaScript application. You may customize the `id` via <RustSpecific>`HandleInertiaRequests::configure`</RustSpecific><GoSpecific>the `RootID` field of `inertia.Middleware`</GoSpecific><PhpSpecific>the `<x-inertia::app>` component</PhpSpecific><PhoenixSpecific>the Laravel adapters. The Phoenix adapter always uses `app`</PhoenixSpecific>.
 
         <CodeGroup>
 
@@ -138,7 +221,7 @@ Inertia is fine-tuned for Laravel, so the documentation examples on this website
 
         </PhpSpecific>
 
-        By default, Inertia assumes your root template is named `app` (<RustSpecific>`resources/views/app.html`</RustSpecific><GoSpecific>`resources/views/app.html`</GoSpecific><PhpSpecific>`resources/views/app.blade.php`</PhpSpecific>). You may change this <RustSpecific>by overriding `root_view` on `HandleInertiaRequests`</RustSpecific><GoSpecific>via the `RootView` field of `inertia.Middleware`</GoSpecific><PhpSpecific>using `Inertia::setRootView()`</PhpSpecific>.
+        By default, Inertia assumes your root template is named `app` (<RustSpecific>`resources/views/app.html`</RustSpecific><GoSpecific>`resources/views/app.html`</GoSpecific><PhpSpecific>`resources/views/app.blade.php`</PhpSpecific><PhoenixSpecific>in Phoenix, the `:root` layout set by `put_root_layout` in your router</PhoenixSpecific>). You may change this <RustSpecific>by overriding `root_view` on `HandleInertiaRequests`</RustSpecific><GoSpecific>via the `RootView` field of `inertia.Middleware`</GoSpecific><PhpSpecific>using `Inertia::setRootView()`</PhpSpecific><PhoenixSpecific>by passing a different layout to `put_root_layout`</PhoenixSpecific>.
 
         <CodeGroup>
 
@@ -161,6 +244,13 @@ Inertia is fine-tuned for Laravel, so the documentation examples on this website
 
         ```php Laravel PHP icon="php"
         Inertia::setRootView('layouts.inertia');
+        ```
+
+        ```elixir Phoenix icon="/images/phoenix.svg" lib/my_app_web/router.ex
+        pipeline :browser do
+          # ...
+          plug :put_root_layout, html: {MyAppWeb.Layouts, :inertia}
+        end
         ```
 
         </CodeGroup>
@@ -192,6 +282,12 @@ Inertia is fine-tuned for Laravel, so the documentation examples on this website
 
         </RustSpecific>
 
+        <PhoenixSpecific>
+
+        Next, register the `Inertia.Plug` plug, which detects Inertia requests and prepares the connection accordingly. There is no middleware to publish.
+
+        </PhoenixSpecific>
+
         <GoSpecific>
 
         In Laravel Go, you configure Inertia by appending `inertia.Middleware` directly to the `web` middleware group in `bootstrap/app.go` (after authentication middleware). New applications already include this middleware with a `share` function and an `ErrorPage` component configured.
@@ -208,7 +304,7 @@ Inertia is fine-tuned for Laravel, so the documentation examples on this website
 
         </PhpSpecific>
 
-        <RustSpecific>Once the middleware is in place, append `HandleInertiaRequests` to the `web` middleware group in `src/app.rs`.</RustSpecific><GoSpecific>Append `inertia.Middleware` to the `web` middleware group in `bootstrap/app.go`.</GoSpecific><PhpSpecific>Once the middleware is in place, append `HandleInertiaRequests` to the `web` middleware group in `bootstrap/app.php`.</PhpSpecific>
+        <RustSpecific>Once the middleware is in place, append `HandleInertiaRequests` to the `web` middleware group in `src/app.rs`.</RustSpecific><GoSpecific>Append `inertia.Middleware` to the `web` middleware group in `bootstrap/app.go`.</GoSpecific><PhpSpecific>Once the middleware is in place, append `HandleInertiaRequests` to the `web` middleware group in `bootstrap/app.php`.</PhpSpecific><PhoenixSpecific>Append `Inertia.Plug` to the `:browser` pipeline in `lib/my_app_web/router.ex`.</PhoenixSpecific>
 
         <CodeGroup>
 
@@ -254,9 +350,21 @@ Inertia is fine-tuned for Laravel, so the documentation examples on this website
         })
         ```
 
+        ```elixir Phoenix icon="/images/phoenix.svg" lib/my_app_web/router.ex
+        pipeline :browser do
+          plug :accepts, ["html"]
+          plug :fetch_session
+          plug :fetch_flash
+          plug :protect_from_forgery
+          plug :put_secure_browser_headers
+          # ...
+          plug Inertia.Plug
+        end
+        ```
+
         </CodeGroup>
 
-        This middleware provides <RustSpecific>a `version()` method for setting your [asset version](/v3/advanced/asset-versioning), as well as a `share()` method for defining [shared data](/v3/data-props/shared-data).</RustSpecific><GoSpecific>a `Version` field for setting your [asset version](/v3/advanced/asset-versioning), as well as a `Share` field for defining [shared data](/v3/data-props/shared-data).</GoSpecific><PhpSpecific>a `version()` method for setting your [asset version](/v3/advanced/asset-versioning), as well as a `share()` method for defining [shared data](/v3/data-props/shared-data).</PhpSpecific>
+        <RustSpecific>This middleware provides a `version()` method for setting your [asset version](/v3/advanced/asset-versioning), as well as a `share()` method for defining [shared data](/v3/data-props/shared-data).</RustSpecific><GoSpecific>This middleware provides a `Version` field for setting your [asset version](/v3/advanced/asset-versioning), as well as a `Share` field for defining [shared data](/v3/data-props/shared-data).</GoSpecific><PhpSpecific>This middleware provides a `version()` method for setting your [asset version](/v3/advanced/asset-versioning), as well as a `share()` method for defining [shared data](/v3/data-props/shared-data).</PhpSpecific><PhoenixSpecific>In Phoenix, the [asset version](/v3/advanced/asset-versioning) is computed from the `static_paths` or `default_version` configuration values, and [shared data](/v3/data-props/shared-data) is assigned using `assign_shared_prop/3` in your own plugs.</PhoenixSpecific>
     </Step>
 
     <Step title="Create your first response">
@@ -312,6 +420,25 @@ Inertia is fine-tuned for Laravel, so the documentation examples on this website
                 ]);
             }
         }
+        ```
+
+        ```elixir Phoenix icon="/images/phoenix.svg"
+        defmodule MyAppWeb.EventController do
+          use MyAppWeb, :controller
+
+          def show(conn, %{"id" => id}) do
+            event = MyApp.Events.get_event!(id)
+
+            conn
+            |> assign_prop(:event, %{
+              id: event.id,
+              title: event.title,
+              start_date: event.start_date,
+              description: event.description
+            })
+            |> render_inertia("Event/Show")
+          end
+        end
         ```
 
         </CodeGroup>

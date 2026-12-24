@@ -5,6 +5,7 @@ title: Testing
 import { GoSpecific } from "/snippets/go-specific.jsx"
 import { PhpSpecific } from "/snippets/php-specific.jsx"
 import { RustSpecific } from "/snippets/rust-specific.jsx"
+import { PhoenixSpecific } from "/snippets/phoenix-specific.jsx";
 
 There are many different ways to test an Inertia application. This page provides a quick overview of the tools available.
 
@@ -21,6 +22,14 @@ Another approach to testing your page components is to use a client-side unit te
 In addition to testing your JavaScript page components, you will likely want to also test the Inertia responses that are returned by your server-side framework. A popular approach to doing this is using endpoint tests, where you make requests to your application and examine the responses. Laravel [provides tooling](https://laravel.com/docs/http-tests) for executing these types of tests.
 
 However, to make this process even easier, Inertia's Laravel adapters provide additional HTTP testing tools. Let's take a look at an example.
+
+<PhoenixSpecific>
+
+In Phoenix, the `Inertia.Testing` module provides helpers such as `inertia_component/1`, `inertia_props/1`, `inertia_errors/1`, and `inertia_flash/1`, which read the Inertia response from a `conn` in your ExUnit controller tests. Instead of a fluent assertion API, you assert against the returned values using pattern matching. Props keep the keys you assigned them with, which are typically atoms, and pattern matches ignore any keys you don't mention. We recommend importing `Inertia.Testing` in your `ConnCase` module.
+
+Props are returned before they are encoded as JSON, so structs such as Ecto schemas are returned with all of their fields. To assert that a field is hidden from the client, build the prop as a plain map, such as with `Map.take/2`.
+
+</PhoenixSpecific>
 
 <CodeGroup>
 
@@ -132,6 +141,34 @@ class PodcastsControllerTest extends TestCase
 }
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+defmodule MyAppWeb.PodcastControllerTest do
+  use MyAppWeb.ConnCase
+
+  test "can view podcast", %{conn: conn} do
+    conn = get(conn, ~p"/podcasts/41")
+
+    assert inertia_component(conn) == "Podcasts/Show"
+    assert %{podcast: podcast} = inertia_props(conn)
+
+    assert %{
+             subject: "The Laravel Podcast",
+             description: "The Laravel Podcast brings you Laravel and PHP development news and discussion.",
+             host: %{id: 1, name: "Matt Stauffer"}
+           } = podcast
+
+    assert length(podcast.seasons) == 4
+    assert length(List.last(podcast.seasons).episodes) == 21
+    assert length(podcast.subscribers) == 7
+
+    subscriber = hd(podcast.subscribers)
+    assert %{id: 2, name: "Claudio Dekker", platform: "Apple Podcasts"} = subscriber
+    refute Map.has_key?(subscriber, :email)
+    refute Map.has_key?(subscriber, :password)
+  end
+end
+```
+
 </CodeGroup>
 
 As you can see in the example above, you may use these assertion methods to assert against the content of the data provided to the Inertia response. In addition, you may assert that array data has a given length as well as scope your assertions.
@@ -176,9 +213,28 @@ $response->inertiaProps('podcast');
 $response->inertiaProps('podcast.id');
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+conn = get(conn, ~p"/podcasts/41")
+
+# Returns all props...
+inertia_props(conn)
+
+# Returns a specific prop...
+inertia_props(conn).podcast
+
+# Returns a nested prop...
+inertia_props(conn).podcast.id
+```
+
 </CodeGroup>
 
-Let's dig into <RustSpecific>`assert_inertia`</RustSpecific><GoSpecific>`AssertInertia` and `AssertInertiaMatches`</GoSpecific><PhpSpecific>`assertInertia`</PhpSpecific> and the available assertions in detail. First, to assert that the Inertia response has a property, you may use the <RustSpecific>`has`</RustSpecific><GoSpecific>`Has`</GoSpecific><PhpSpecific>`has`</PhpSpecific> method.
+<PhoenixSpecific>
+
+The `Inertia.Testing` module also provides `inertia_page/1`, which returns the full page object, as well as `inertia_shared_props/1`, `inertia_deferred_props/1`, `inertia_merge_props/1`, `inertia_scroll_props/1`, `inertia_once_props/1`, and `inertia_rescued_props/1` for the page's metadata. The fluent assertions below are specific to the Laravel adapters, so the Phoenix examples perform the same checks using ExUnit assertions.
+
+</PhoenixSpecific>
+
+Let's dig into <RustSpecific>`assert_inertia`</RustSpecific><GoSpecific>`AssertInertia` and `AssertInertiaMatches`</GoSpecific><PhpSpecific>`assertInertia`</PhpSpecific><PhoenixSpecific>the `Inertia.Testing` helpers</PhoenixSpecific> and the available assertions in detail. First, to assert that the Inertia response has a property, you may use the <RustSpecific>`has`</RustSpecific><GoSpecific>`Has`</GoSpecific><PhpSpecific>`has`</PhpSpecific> method.
 
 <CodeGroup>
 
@@ -210,9 +266,19 @@ $response->assertInertia(fn (Assert $page) => $page
 );
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+props = inertia_props(conn)
+
+# Checking a root-level property...
+assert Map.has_key?(props, :podcasts)
+
+# Checking nested properties...
+assert %{podcast: %{subscribers: _}} = props
+```
+
 </CodeGroup>
 
-To assert that an Inertia property has a specified number of items, <RustSpecific>use `has_count`</RustSpecific><GoSpecific>use `Count`</GoSpecific><PhpSpecific>provide the expected size as the second argument to `has`</PhpSpecific>.
+To assert that an Inertia property has a specified number of items, <RustSpecific>use `has_count`</RustSpecific><GoSpecific>use `Count`</GoSpecific><PhpSpecific>provide the expected size as the second argument to `has`</PhpSpecific><PhoenixSpecific>use `length/1`</PhoenixSpecific>.
 
 <CodeGroup>
 
@@ -244,9 +310,19 @@ $response->assertInertia(fn (Assert $page) => $page
 );
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+props = inertia_props(conn)
+
+# Checking if a root-level property has 7 items...
+assert length(props.podcasts) == 7
+
+# Checking nested properties...
+assert length(props.podcast.subscribers) == 7
+```
+
 </CodeGroup>
 
-You may also scope properties (<RustSpecific>using `scope`</RustSpecific><GoSpecific>using `Scope`</GoSpecific><PhpSpecific>`has` with a closure</PhpSpecific>) in order to lessen repetition when asserting against nested properties.
+You may also scope properties (<RustSpecific>using `scope`</RustSpecific><GoSpecific>using `Scope`</GoSpecific><PhpSpecific>`has` with a closure</PhpSpecific><PhoenixSpecific>by binding them in a pattern match</PhoenixSpecific>) in order to lessen repetition when asserting against nested properties.
 
 <CodeGroup>
 
@@ -303,6 +379,17 @@ $response->assertInertia(fn (Assert $page) => $page
 );
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+# Binding a single-level property...
+assert %{message: %{subject: _, comments: comments}} = inertia_props(conn)
+assert length(comments) == 5
+
+# And binding deeper values...
+assert [%{body: _, files: files} | _] = comments
+assert length(files) == 1
+assert [%{url: _}] = files
+```
+
 </CodeGroup>
 
 When scoping into Inertia properties that are arrays or collections, you may also assert that a specified number of items are present in addition to scoping into the first item.
@@ -343,9 +430,17 @@ $response->assertInertia(fn (Assert $page) => $page
 );
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+%{comments: comments} = inertia_props(conn)
+
+# Assert that there are 5 comments and match the first comment...
+assert length(comments) == 5
+assert [%{body: _} | _] = comments
+```
+
 </CodeGroup>
 
-To assert that an Inertia property has an expected value, use <RustSpecific>`equals`</RustSpecific><GoSpecific>`Equals` (or `AssertProp` directly on the response)</GoSpecific><PhpSpecific>`where`</PhpSpecific>.
+To assert that an Inertia property has an expected value, use <RustSpecific>`equals`</RustSpecific><GoSpecific>`Equals` (or `AssertProp` directly on the response)</GoSpecific><PhpSpecific>`where`</PhpSpecific><PhoenixSpecific>`==` or a pattern match</PhoenixSpecific>.
 
 <CodeGroup>
 
@@ -381,9 +476,25 @@ $response->assertInertia(fn (Assert $page) => $page
 );
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+%{message: message} = inertia_props(conn)
+
+# Assert that the subject prop matches the given message...
+assert message.subject == "This is an example message"
+
+# Or, assert against deeply nested values...
+assert [%{files: [%{name: "example-attachment.pdf"} | _]} | _] = message.comments
+```
+
 </CodeGroup>
 
-Inertia's testing methods will automatically fail when you haven't interacted with all of the props in a scope. While this is generally useful, you might run into situations where you're working with unreliable data (such as from an external feed), or with data that you really don't want to interact with in order to keep your test simple. For these situations, the <RustSpecific>`etc`</RustSpecific><GoSpecific>`Etc`</GoSpecific><PhpSpecific>`etc`</PhpSpecific> method exists.
+Inertia's testing methods will automatically fail when you haven't interacted with all of the props in a scope. While this is generally useful, you might run into situations where you're working with unreliable data (such as from an external feed), or with data that you really don't want to interact with in order to keep your test simple. For these situations, the <RustSpecific>`etc`</RustSpecific><GoSpecific>`Etc`</GoSpecific><PhpSpecific>`etc`</PhpSpecific><PhoenixSpecific>`etc`</PhoenixSpecific> method exists.
+
+<PhoenixSpecific>
+
+In Phoenix, there is no equivalent to `etc`, since map patterns already ignore any keys you don't mention. To assert that a map contains exactly the given keys, compare it using `==` instead.
+
+</PhoenixSpecific>
 
 <CodeGroup>
 
@@ -445,11 +556,34 @@ $response->assertInertia(fn (Assert $page) => $page
 );
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+assert %{message: %{subject: _} = message} = inertia_props(conn)
+refute Map.has_key?(message, :published_at)
+```
+
 </CodeGroup>
 
 ### Testing Partial Reloads
 
-You may use <RustSpecific>`reload_only` and `reload_except`</RustSpecific><GoSpecific>`ReloadOnly` and `ReloadExcept`</GoSpecific><PhpSpecific>`reloadOnly` and `reloadExcept`</PhpSpecific> to test how your application responds to [partial reloads](/v3/data-props/partial-reloads). These methods perform a follow-up request and allow you to make assertions against the response.
+You may use <RustSpecific>`reload_only` and `reload_except`</RustSpecific><GoSpecific>`ReloadOnly` and `ReloadExcept`</GoSpecific><PhpSpecific>`reloadOnly` and `reloadExcept`</PhpSpecific><PhoenixSpecific>a follow-up partial reload request</PhoenixSpecific> to test how your application responds to [partial reloads](/v3/data-props/partial-reloads). These methods perform a follow-up request and allow you to make assertions against the response.
+
+<PhoenixSpecific>
+
+In Phoenix, you may perform a partial reload by sending the partial reload headers in a follow-up request, as shown in the helper below. Since Inertia requests must also send the current asset version, this helper assumes `config :inertia, static_paths: []` in your `config/test.exs` file, so the version is your `default_version` (`"1"` unless configured). To test `except` reloads, send the `x-inertia-partial-except` header instead of `x-inertia-partial-data`.
+
+```elixir
+defp inertia_reload(conn, only) do
+  conn
+  |> recycle()
+  |> put_req_header("x-inertia", "true")
+  |> put_req_header("x-inertia-version", "1")
+  |> put_req_header("x-inertia-partial-component", inertia_component(conn))
+  |> put_req_header("x-inertia-partial-data", Enum.join(only, ","))
+  |> get(Phoenix.Controller.current_path(conn))
+end
+```
+
+</PhoenixSpecific>
 
 <CodeGroup>
 
@@ -488,6 +622,17 @@ $response->assertInertia(fn (Assert $page) => $page
 );
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+props = inertia_props(conn)
+assert Map.has_key?(props, :orders)
+refute Map.has_key?(props, :statuses)
+
+reload = inertia_reload(conn, ["statuses"])
+props = inertia_props(reload)
+refute Map.has_key?(props, :orders)
+assert length(props.statuses) == 5
+```
+
 </CodeGroup>
 
 <PhpSpecific>
@@ -498,7 +643,13 @@ Instead of passing a single prop as a string, you may also pass an array of prop
 
 ### Testing Deferred Props
 
-You may use <RustSpecific>`load_deferred_props`</RustSpecific><GoSpecific>`LoadDeferredProps`</GoSpecific><PhpSpecific>`loadDeferredProps`</PhpSpecific> to test how your application responds to [deferred props](/v3/data-props/deferred-props). These methods perform a follow-up request to load the deferred props and allow you to make assertions against the response.
+You may use <RustSpecific>`load_deferred_props`</RustSpecific><GoSpecific>`LoadDeferredProps`</GoSpecific><PhpSpecific>`loadDeferredProps`</PhpSpecific><PhoenixSpecific>a follow-up partial reload request</PhoenixSpecific> to test how your application responds to [deferred props](/v3/data-props/deferred-props). These methods perform a follow-up request to load the deferred props and allow you to make assertions against the response.
+
+<PhoenixSpecific>
+
+In Phoenix, `inertia_deferred_props/1` returns the deferred prop names for each group. You may load them with a partial reload using the `inertia_reload/2` helper from [Testing Partial Reloads](#testing-partial-reloads).
+
+</PhoenixSpecific>
 
 <CodeGroup>
 
@@ -538,9 +689,19 @@ $response->assertInertia(fn (Assert $page) => $page
 );
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+props = inertia_props(conn)
+assert %{users: _, roles: _} = props
+refute Map.has_key?(props, :permissions) # Deferred prop not in initial response
+assert inertia_deferred_props(conn) == %{"default" => ["permissions"]}
+
+reload = inertia_reload(conn, ["permissions"])
+assert [%{name: "edit users"} | _] = inertia_props(reload).permissions
+```
+
 </CodeGroup>
 
-You may also load specific deferred prop groups by <RustSpecific>calling `load_deferred_groups`</RustSpecific><GoSpecific>calling `LoadDeferredGroups`</GoSpecific><PhpSpecific>passing the group name to `loadDeferredProps`</PhpSpecific>.
+You may also load specific deferred prop groups by <RustSpecific>calling `load_deferred_groups`</RustSpecific><GoSpecific>calling `LoadDeferredGroups`</GoSpecific><PhpSpecific>passing the group name to `loadDeferredProps`</PhpSpecific><PhoenixSpecific>reloading the props listed for that group</PhoenixSpecific>.
 
 <CodeGroup>
 
@@ -581,6 +742,20 @@ $response->assertInertia(fn (Assert $page) => $page
 );
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+props = inertia_props(conn)
+assert Map.has_key?(props, :users)
+refute Map.has_key?(props, :teams)
+refute Map.has_key?(props, :projects)
+
+%{"attributes" => attributes} = inertia_deferred_props(conn)
+props = conn |> inertia_reload(attributes) |> inertia_props()
+
+assert length(props.teams) == 5
+assert Map.has_key?(props, :projects)
+refute Map.has_key?(props, :permissions) # Different group
+```
+
 </CodeGroup>
 
 You may also load multiple deferred prop groups at once.
@@ -616,11 +791,18 @@ $response->assertInertia(fn (Assert $page) => $page
 );
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+%{"default" => default, "attributes" => attributes} = inertia_deferred_props(conn)
+props = conn |> inertia_reload(default ++ attributes) |> inertia_props()
+
+assert %{permissions: _, teams: _, projects: _} = props
+```
+
 </CodeGroup>
 
 ### Testing Flash Data
 
-You may assert against [flash data](/v3/data-props/flash-data) in your Inertia responses using <RustSpecific>`has_flash`, `flash`, and `missing_flash`</RustSpecific><GoSpecific>`AssertFlash` and `AssertFlashMissing`</GoSpecific><PhpSpecific>`hasFlash` and `missingFlash`</PhpSpecific>.
+You may assert against [flash data](/v3/data-props/flash-data) in your Inertia responses using <RustSpecific>`has_flash`, `flash`, and `missing_flash`</RustSpecific><GoSpecific>`AssertFlash` and `AssertFlashMissing`</GoSpecific><PhpSpecific>`hasFlash` and `missingFlash`</PhpSpecific><PhoenixSpecific>`inertia_flash/1`, which returns the flash map with string keys</PhoenixSpecific>.
 
 <CodeGroup>
 
@@ -663,11 +845,24 @@ $response->assertInertia(fn (Assert $page) => $page
 );
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+flash = inertia_flash(conn)
+
+# Assert flash data exists...
+assert Map.has_key?(flash, "message")
+
+# Assert flash data has a specific value...
+assert flash["message"] == "Item saved!"
+
+# Assert flash data does not exist...
+refute Map.has_key?(flash, "error")
+```
+
 </CodeGroup>
 
 #### Redirect Responses
 
-The page assertions above only work on rendered Inertia page responses. For redirect responses, <RustSpecific>follow the redirect with `follow_redirects()` and assert on the resulting Inertia page</RustSpecific><GoSpecific>the test client follows redirects automatically, so you may chain `AssertRedirect` and flash assertions directly on the response</GoSpecific><PhpSpecific>you may use `assertInertiaFlash` and `assertInertiaFlashMissing` directly on the test response to assert against the session's flash data</PhpSpecific>.
+The page assertions above only work on rendered Inertia page responses. For redirect responses, <RustSpecific>follow the redirect with `follow_redirects()` and assert on the resulting Inertia page</RustSpecific><GoSpecific>the test client follows redirects automatically, so you may chain `AssertRedirect` and flash assertions directly on the response</GoSpecific><PhpSpecific>you may use `assertInertiaFlash` and `assertInertiaFlashMissing` directly on the test response to assert against the session's flash data</PhpSpecific><PhoenixSpecific>you may use `inertia_flash/1`, which falls back to the flash stored on the `conn`</PhoenixSpecific>.
 
 <CodeGroup>
 
@@ -700,11 +895,19 @@ $response->assertRedirect('/dashboard')
     ->assertInertiaFlashMissing('error');
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+conn = post(conn, ~p"/users")
+
+assert redirected_to(conn) == ~p"/dashboard"
+assert %{"message" => "User created!"} = flash = inertia_flash(conn)
+refute Map.has_key?(flash, "error")
+```
+
 </CodeGroup>
 
 ## Disabling SSR During Tests
 
-Your application may have [SSR enabled](/v3/advanced/server-side-rendering) for development and production, but you might not need it during testing. <RustSpecific>New applications already set `("INERTIA_SSR", "false")` in `src/testing.rs`.</RustSpecific><GoSpecific>New applications already set `"INERTIA_SSR": "false"` in `tests/tests.go`.</GoSpecific><PhpSpecific>Set `INERTIA_SSR_ENABLED` to `false` in your `phpunit.xml`.</PhpSpecific>
+Your application may have [SSR enabled](/v3/advanced/server-side-rendering) for development and production, but you might not need it during testing. <RustSpecific>New applications already set `("INERTIA_SSR", "false")` in `src/testing.rs`.</RustSpecific><GoSpecific>New applications already set `"INERTIA_SSR": "false"` in `tests/tests.go`.</GoSpecific><PhpSpecific>Set `INERTIA_SSR_ENABLED` to `false` in your `phpunit.xml`.</PhpSpecific><PhoenixSpecific>Set `ssr: false` in your `config/test.exs` file, so your test suite doesn't need the Node.js worker pool.</PhoenixSpecific>
 
 <CodeGroup>
 
@@ -738,6 +941,11 @@ func New(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
 
 ```xml Laravel PHP icon="php" phpunit.xml
 <env name="INERTIA_SSR_ENABLED" value="false" />
+```
+
+```elixir Phoenix icon="/images/phoenix.svg" config/test.exs
+config :inertia,
+  ssr: false
 ```
 
 </CodeGroup>

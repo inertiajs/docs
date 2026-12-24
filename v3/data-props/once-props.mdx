@@ -2,11 +2,13 @@
 title: Once Props
 ---
 
+import { PhoenixSpecific } from "/snippets/phoenix-specific.jsx";
+
 Some data rarely changes, is expensive to compute, or is simply large. Rather than including this data in every response, you may use once props. These props are remembered by the client and reused on subsequent pages that include the same prop. This makes them ideal for [shared data](/v3/data-props/shared-data).
 
 ## Creating Once Props
 
-To create a once prop, use <RustSpecific>`inertia::once()`</RustSpecific><GoSpecific>`inertia.Once()`</GoSpecific><PhpSpecific>`Inertia::once()`</PhpSpecific> when returning your response. This receives a callback that returns the prop data.
+To create a once prop, use <RustSpecific>`inertia::once()`</RustSpecific><GoSpecific>`inertia.Once()`</GoSpecific><PhpSpecific>`Inertia::once()`</PhpSpecific><PhoenixSpecific>`inertia_once/1`</PhoenixSpecific> when returning your response. This receives a callback that returns the prop data.
 
 <CodeGroup>
 
@@ -46,6 +48,14 @@ return Inertia::render('Billing', [
 ]);
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+def index(conn, _params) do
+  conn
+  |> assign_prop(:plans, inertia_once(fn -> MyApp.Billing.list_plans() end))
+  |> render_inertia("Billing")
+end
+```
+
 </CodeGroup>
 
 After the client has received this prop, subsequent requests will skip resolving the callback and exclude the prop from the response. The client only remembers once props while navigating between pages that include them.
@@ -54,7 +64,7 @@ Navigating to a page without the once prop will forget the remembered value, and
 
 ## Forcing a Refresh
 
-You may force a once prop to be refreshed using the <RustSpecific>`fresh()`</RustSpecific><GoSpecific>`Fresh()`</GoSpecific><PhpSpecific>`fresh()`</PhpSpecific> method.
+You may force a once prop to be refreshed using the <RustSpecific>`fresh()`</RustSpecific><GoSpecific>`Fresh()`</GoSpecific><PhpSpecific>`fresh()`</PhpSpecific> method.<PhoenixSpecific> In Phoenix, pass `fresh: true` to `inertia_once/2`.</PhoenixSpecific>
 
 <CodeGroup>
 
@@ -76,9 +86,15 @@ return Inertia::render('Billing', [
 ]);
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+conn
+|> assign_prop(:plans, inertia_once(fn -> MyApp.Billing.list_plans() end, fresh: true))
+|> render_inertia("Billing")
+```
+
 </CodeGroup>
 
-You may also refresh a once prop conditionally <RustSpecific>using `fresh_if()`</RustSpecific><GoSpecific>by calling `Fresh()` inside an `if` statement</GoSpecific><PhpSpecific>by passing a boolean to `fresh()`</PhpSpecific>.
+You may also refresh a once prop conditionally <RustSpecific>using `fresh_if()`</RustSpecific><GoSpecific>by calling `Fresh()` inside an `if` statement</GoSpecific><PhpSpecific>by passing a boolean to `fresh()`</PhpSpecific><PhoenixSpecific>by passing a boolean to the `:fresh` option</PhoenixSpecific>.
 
 <CodeGroup>
 
@@ -103,6 +119,12 @@ return inertia.Render("Billing", inertia.Props{
 return Inertia::render('Billing', [
     'plans' => Inertia::once(fn () => Plan::all())->fresh($condition),
 ]);
+```
+
+```elixir Phoenix icon="/images/phoenix.svg"
+conn
+|> assign_prop(:plans, inertia_once(fn -> MyApp.Billing.list_plans() end, fresh: condition))
+|> render_inertia("Billing")
 ```
 
 </CodeGroup>
@@ -135,7 +157,7 @@ router.reload({ only: ["plans"] });
 
 ## Expiration
 
-You may set an expiration time using the <RustSpecific>`until()`</RustSpecific><GoSpecific>`Until()`</GoSpecific><PhpSpecific>`until()`</PhpSpecific> method, which accepts <RustSpecific>a time span (such as `1.day()`) or a `std::time::Duration`</RustSpecific><GoSpecific>a `time.Time`</GoSpecific><PhpSpecific>a `DateTimeInterface`, `DateInterval`, or an integer (seconds)</PhpSpecific>. The prop will be refreshed on a subsequent visit after the expiration time has passed.
+You may set an expiration time using the <RustSpecific>`until()` method</RustSpecific><GoSpecific>`Until()` method</GoSpecific><PhpSpecific>`until()` method</PhpSpecific><PhoenixSpecific>`:until` option</PhoenixSpecific>, which accepts <RustSpecific>a time span (such as `1.day()`) or a `std::time::Duration`</RustSpecific><GoSpecific>a `time.Time`</GoSpecific><PhpSpecific>a `DateTimeInterface`, `DateInterval`, or an integer (seconds)</PhpSpecific><PhoenixSpecific>a `DateTime` or an integer (seconds from now)</PhoenixSpecific>. The prop will be refreshed on a subsequent visit after the expiration time has passed.
 
 <CodeGroup>
 
@@ -179,11 +201,21 @@ return Inertia::render('Dashboard', [
 ]);
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+def index(conn, _params) do
+  conn
+  |> assign_prop(:rates, inertia_once(fn -> MyApp.Rates.list_exchange_rates() end,
+    until: DateTime.add(DateTime.utc_now(), 1, :day)
+  ))
+  |> render_inertia("Dashboard")
+end
+```
+
 </CodeGroup>
 
 ## Custom Keys
 
-You may assign a custom key to the prop using <RustSpecific>`once_as()`</RustSpecific><GoSpecific>`As()`</GoSpecific><PhpSpecific>`as()`</PhpSpecific>. This is useful when you want to share data across multiple pages while using different prop names.
+You may assign a custom key to the prop using <RustSpecific>`once_as()`</RustSpecific><GoSpecific>`As()`</GoSpecific><PhpSpecific>`as()`</PhpSpecific><PhoenixSpecific>the `:as` option</PhoenixSpecific>. This is useful when you want to share data across multiple pages while using different prop names.
 
 <CodeGroup>
 
@@ -223,13 +255,25 @@ return Inertia::render('Team/Invite', [
 ]);
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+# Team member list...
+conn
+|> assign_prop(:member_roles, inertia_once(fn -> MyApp.Teams.list_roles() end, as: "roles"))
+|> render_inertia("Team/Index")
+
+# Invite form...
+conn
+|> assign_prop(:available_roles, inertia_once(fn -> MyApp.Teams.list_roles() end, as: "roles"))
+|> render_inertia("Team/Invite")
+```
+
 </CodeGroup>
 
 Both pages share the same underlying data because they use the same custom key, so the prop is only resolved for whichever page you visit first.
 
 ## Sharing Once Props
 
-You may share once props globally using <RustSpecific>`HandleInertiaRequests::share` or `inertia::share()`</RustSpecific><GoSpecific>the `Share` function on `inertia.Middleware`</GoSpecific><PhpSpecific>`Inertia::share()`</PhpSpecific>.
+You may share once props globally using <RustSpecific>`HandleInertiaRequests::share` or `inertia::share()`</RustSpecific><GoSpecific>the `Share` function on `inertia.Middleware`</GoSpecific><PhpSpecific>`Inertia::share()`</PhpSpecific><PhoenixSpecific>`assign_shared_prop/3` in a plug</PhoenixSpecific>.
 
 <CodeGroup>
 
@@ -247,6 +291,10 @@ func share(r *web.Request) (inertia.Props, error) {
 
 ```php Laravel PHP icon="php"
 Inertia::share('countries', Inertia::once(fn () => Country::all()));
+```
+
+```elixir Phoenix icon="/images/phoenix.svg"
+assign_shared_prop(conn, :countries, inertia_once(fn -> MyApp.Geo.list_countries() end))
 ```
 
 </CodeGroup>
@@ -336,6 +384,24 @@ class HandleInertiaRequests extends Middleware
 }
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+defmodule MyAppWeb.InertiaShare do
+  import Inertia.Controller
+
+  def init(opts), do: opts
+
+  def call(conn, _opts) do
+    auth =
+      case conn.assigns[:current_user] do
+        nil -> nil
+        user -> inertia_once(fn -> user end)
+      end
+
+    assign_shared_prop(conn, :auth, auth)
+  end
+end
+```
+
 </CodeGroup>
 
 ## Prefetching
@@ -346,7 +412,7 @@ Prefetched pages containing an expired once prop will be invalidated from the ca
 
 ## Combining with Other Prop Types
 
-The <RustSpecific>`once()`</RustSpecific><GoSpecific>`Once()`</GoSpecific><PhpSpecific>`once()`</PhpSpecific> modifier may be chained onto [deferred](/v3/data-props/deferred-props), [merge](/v3/data-props/merging-props), and [optional](/v3/data-props/partial-reloads#lazy-data-evaluation) props.
+The <RustSpecific>`once()`</RustSpecific><GoSpecific>`Once()`</GoSpecific><PhpSpecific>`once()`</PhpSpecific> modifier may be chained onto [deferred](/v3/data-props/deferred-props), [merge](/v3/data-props/merging-props), and [optional](/v3/data-props/partial-reloads#lazy-data-evaluation) props.<PhoenixSpecific> In Phoenix, wrap them in `inertia_once/1` instead.</PhoenixSpecific>
 
 <CodeGroup>
 
@@ -377,6 +443,14 @@ return Inertia::render('Dashboard', [
     'activity' => Inertia::merge(fn () => $user->recentActivity())->once(),
     'categories' => Inertia::optional(fn () => Category::all())->once(),
 ]);
+```
+
+```elixir Phoenix icon="/images/phoenix.svg"
+conn
+|> assign_prop(:permissions, inertia_once(inertia_defer(fn -> MyApp.Accounts.list_permissions() end)))
+|> assign_prop(:activity, inertia_once(inertia_merge(fn -> MyApp.Activity.recent(user) end)))
+|> assign_prop(:categories, inertia_once(inertia_optional(fn -> MyApp.Catalog.list_categories() end)))
+|> render_inertia("Dashboard")
 ```
 
 </CodeGroup>

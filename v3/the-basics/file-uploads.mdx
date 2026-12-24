@@ -31,6 +31,7 @@ router.post("/users", data, {
 
 ```js Svelte icon="s"
 import { router } from "@inertiajs/svelte";
+import { PhoenixSpecific } from "/snippets/phoenix-specific.jsx";
 
 router.post("/users", data, {
   forceFormData: true,
@@ -148,6 +149,14 @@ However, frameworks such as [Laravel](https://laravel.com/docs/routing#form-meth
 </Note>
 
 </RustSpecific>
+
+<PhoenixSpecific>
+
+<Note>
+  This limitation does not apply to Phoenix, since `Plug.Parsers` parses `multipart/form-data` bodies for `PUT`, `PATCH`, and `DELETE` requests. If you prefer to use `POST`, the `Plug.MethodOverride` plug in your endpoint supports form method spoofing using the `_method` attribute as well.
+</Note>
+
+</PhoenixSpecific>
 
 <GoSpecific>
 

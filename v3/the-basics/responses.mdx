@@ -2,9 +2,11 @@
 title: Responses
 ---
 
+import { PhoenixSpecific } from "/snippets/phoenix-specific.jsx";
+
 ## Creating Responses
 
-Creating an Inertia response is simple. To get started, invoke <RustSpecific>`inertia::render()`</RustSpecific><GoSpecific>`inertia.Render()`</GoSpecific><PhpSpecific>`Inertia::render()`</PhpSpecific> within your controller or route handler, providing both the name of the [JavaScript page component](/v3/the-basics/pages) that you wish to render, as well as any properties (data) for the page.
+Creating an Inertia response is simple. To get started, invoke <RustSpecific>`inertia::render()`</RustSpecific><GoSpecific>`inertia.Render()`</GoSpecific><PhpSpecific>`Inertia::render()`</PhpSpecific><PhoenixSpecific>`render_inertia`</PhoenixSpecific> within your controller or route handler, providing both the name of the [JavaScript page component](/v3/the-basics/pages) that you wish to render, as well as any properties (data) for the page.
 
 In the example below, we will pass a single property (`event`) which contains four attributes (`id`, `title`, `start_date` and `description`) to the `Event/Show` page component.
 
@@ -86,6 +88,25 @@ class EventsController extends Controller
         ]);
     }
 }
+```
+
+```elixir Phoenix icon="/images/phoenix.svg"
+defmodule MyAppWeb.EventController do
+  use MyAppWeb, :controller
+
+  def show(conn, %{"id" => id}) do
+    event = MyApp.Events.get_event!(id)
+
+    conn
+    |> assign_prop(:event, %{
+      id: event.id,
+      title: event.title,
+      start_date: event.start_date,
+      description: event.description
+    })
+    |> render_inertia("Event/Show")
+  end
+end
 ```
 
 </CodeGroup>
@@ -218,6 +239,27 @@ Inertia::render('Dashboard', [
 ]);
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+def index(conn, _params) do
+  conn
+  # Primitive values
+  |> assign_prop(:title, "Dashboard")
+  |> assign_prop(:count, 42)
+  |> assign_prop(:active, true)
+
+  # Maps and lists
+  |> assign_prop(:settings, %{theme: "dark", notifications: true})
+
+  # Structs with a JSON encoder implementation (e.g. Ecto schemas using @derive)
+  |> assign_prop(:user, conn.assigns.current_user)
+  |> assign_prop(:users, MyApp.Accounts.list_users())
+
+  # Functions (only evaluated when the prop is included in the response)
+  |> assign_prop(:timestamp, fn -> System.system_time(:second) end)
+  |> render_inertia("Dashboard")
+end
+```
+
 </CodeGroup>
 
 <RustSpecific>
@@ -225,6 +267,12 @@ Inertia::render('Dashboard', [
 Any `Serialize` value can be passed to `props!`, and private model fields marked `#[serde(skip)]` are automatically omitted.
 
 </RustSpecific>
+
+<PhoenixSpecific>
+
+Any value your JSON library can encode may be passed to `assign_prop/3`. Structs such as Ecto schemas need an encoder implementation that controls which fields are sent to the client, such as `@derive {Jason.Encoder, only: [:id, :name]}`. Since server-side rendering with the default Node.js adapter always encodes props with `Jason`, you should derive `Jason.Encoder` if you use SSR.
+
+</PhoenixSpecific>
 
 <GoSpecific>
 
@@ -326,6 +374,37 @@ inertia::render("Users/Show", ShowProps { user, can_edit: true })
 
 </RustSpecific>
 
+<PhoenixSpecific>
+
+You can group related props into a function that pipes the `conn` through `assign_prop/3`, then reuse it across controller actions.
+
+```elixir
+defmodule MyAppWeb.UserPermissions do
+  import Inertia.Controller
+
+  def assign_permissions(conn, user) do
+    conn
+    |> assign_prop(:can_edit, MyApp.Policy.can?(user, :edit))
+    |> assign_prop(:can_delete, MyApp.Policy.can?(user, :delete))
+    |> assign_prop(:can_publish, MyApp.Policy.can?(user, :publish))
+    |> assign_prop(:is_admin, user.role == :admin)
+  end
+end
+```
+
+```elixir
+def show(conn, _params) do
+  user = conn.assigns.current_user
+
+  conn
+  |> assign_prop(:user, user)
+  |> MyAppWeb.UserPermissions.assign_permissions(user)
+  |> render_inertia("UserProfile")
+end
+```
+
+</PhoenixSpecific>
+
 <GoSpecific>
 
 For compile-time type-checked props, define a struct with `json` tags and a `Component() string` method (satisfying `inertia.Page`), then pass it to `inertia.RenderPage()`:
@@ -412,7 +491,7 @@ public function index(UserPermissions $permissions)
 
 ## Root Template Data
 
-There are situations where you may want to access your prop data in your application's root template. For example, you may want to add a meta description tag, Twitter card meta tags, or Facebook Open Graph meta tags. You can access this data via the <RustSpecific>`page` variable in MiniJinja</RustSpecific><GoSpecific>`.Props` field on `inertia.Root` in your Go HTML template</GoSpecific><PhpSpecific>`$page` variable in Blade</PhpSpecific>.
+There are situations where you may want to access your prop data in your application's root template. For example, you may want to add a meta description tag, Twitter card meta tags, or Facebook Open Graph meta tags. You can access this data via the <RustSpecific>`page` variable in MiniJinja</RustSpecific><GoSpecific>`.Props` field on `inertia.Root` in your Go HTML template</GoSpecific><PhpSpecific>`$page` variable in Blade</PhpSpecific><PhoenixSpecific>`conn` assigns used to render your root layout</PhoenixSpecific>.
 
 <CodeGroup>
 
@@ -428,9 +507,14 @@ There are situations where you may want to access your prop data in your applica
 <meta name="twitter:title" content="{{ $page['props']['event']->title }}">
 ```
 
+```heex Phoenix icon="/images/phoenix.svg"
+<%!-- In your controller: assign(conn, :event, event) --%>
+<meta name="twitter:title" content={@event.title} />
+```
+
 </CodeGroup>
 
-Sometimes you may even want to provide data to the root template that will not be sent to your JavaScript page component. This can be accomplished by invoking <RustSpecific>`with_view_data`</RustSpecific><GoSpecific>`inertia.ViewData`</GoSpecific><PhpSpecific>`withViewData`</PhpSpecific>.
+Sometimes you may even want to provide data to the root template that will not be sent to your JavaScript page component. This can be accomplished by invoking <RustSpecific>`with_view_data`</RustSpecific><GoSpecific>`inertia.ViewData`</GoSpecific><PhpSpecific>`withViewData`</PhpSpecific><PhoenixSpecific>`assign/3` instead of `assign_prop/3`</PhoenixSpecific>.
 
 <CodeGroup>
 
@@ -450,9 +534,16 @@ return Inertia::render('Event', ['event' => $event])
     ->withViewData(['meta' => $event->meta]);
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+conn
+|> assign(:meta, event.meta)
+|> assign_prop(:event, event)
+|> render_inertia("Event")
+```
+
 </CodeGroup>
 
-After invoking <RustSpecific>`with_view_data`</RustSpecific><GoSpecific>`inertia.ViewData`</GoSpecific><PhpSpecific>`withViewData`</PhpSpecific>, you can access the defined data <RustSpecific>as you would typically access a template variable</RustSpecific><GoSpecific>from `.Data` in your root template</GoSpecific><PhpSpecific>as you would typically access a template variable</PhpSpecific>.
+After invoking <RustSpecific>`with_view_data`</RustSpecific><GoSpecific>`inertia.ViewData`</GoSpecific><PhpSpecific>`withViewData`</PhpSpecific><PhoenixSpecific>`assign/3`</PhoenixSpecific>, you can access the defined data <RustSpecific>as you would typically access a template variable</RustSpecific><GoSpecific>from `.Data` in your root template</GoSpecific><PhpSpecific>as you would typically access a template variable</PhpSpecific><PhoenixSpecific>as you would typically access an assign in your root layout</PhoenixSpecific>.
 
 <CodeGroup>
 
@@ -466,6 +557,10 @@ After invoking <RustSpecific>`with_view_data`</RustSpecific><GoSpecific>`inertia
 
 ```blade Laravel PHP icon="php"
 <meta name="description" content="{{ $meta }}">
+```
+
+```heex Phoenix icon="/images/phoenix.svg"
+<meta name="description" content={@meta} />
 ```
 
 </CodeGroup>

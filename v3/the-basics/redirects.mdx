@@ -2,6 +2,8 @@
 title: Redirects
 ---
 
+import { PhoenixSpecific } from "/snippets/phoenix-specific.jsx";
+
 When making a non-GET Inertia request manually or via a `<Link>` element, you should ensure that you always respond with a proper Inertia redirect response.
 
 For example, if your controller or handler is creating a new user, your "store" endpoint should return a redirect back to a standard `GET` endpoint, such as your user "index" page. Inertia will automatically follow this redirect and update the page accordingly.
@@ -110,6 +112,32 @@ class UsersController extends Controller
 }
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+defmodule MyAppWeb.UserController do
+  use MyAppWeb, :controller
+
+  alias MyApp.Accounts
+
+  def index(conn, _params) do
+    conn
+    |> assign_prop(:users, Accounts.list_users())
+    |> render_inertia("Users/Index")
+  end
+
+  def create(conn, params) do
+    case Accounts.create_user(params) do
+      {:ok, _user} ->
+        redirect(conn, to: ~p"/users")
+
+      {:error, changeset} ->
+        conn
+        |> assign_errors(changeset)
+        |> redirect(to: ~p"/users/new")
+    end
+  end
+end
+```
+
 </CodeGroup>
 
 ## 303 Response Code
@@ -117,6 +145,12 @@ class UsersController extends Controller
 You must use a `303` response code when redirecting after a `PUT`, `PATCH`, `DELETE`, or `QUERY` request. Otherwise, the browser will not issue the subsequent request as a `GET` request. A `303` redirect is very similar to a `302` redirect; however, the follow-up request is explicitly changed to a `GET` request.
 
 If you're using one of our official server-side adapters, all redirects will automatically be converted to `303` redirects.
+
+<PhoenixSpecific>
+
+The Phoenix adapter converts `301` and `302` redirects to `303` for Inertia `PUT`, `PATCH`, and `DELETE` requests. For other methods, such as `QUERY`, you may set the status yourself using `put_status(conn, 303)` before calling `redirect/2`.
+
+</PhoenixSpecific>
 
 ## Preserving Fragments
 
@@ -178,11 +212,19 @@ func Show(r *web.Request) *web.Response {
 return redirect('/article/new-slug')->preserveFragment();
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+def show(conn, _params) do
+  conn
+  |> preserve_fragment()
+  |> redirect(to: ~p"/article/new-slug")
+end
+```
+
 </CodeGroup>
 
 ## External Redirects
 
-Sometimes it's necessary to redirect to an external website, or even another non-Inertia endpoint in your app while handling an Inertia request. This can be accomplished using a server-side initiated `window.location` visit via <RustSpecific>`inertia::location()`</RustSpecific><GoSpecific>`inertia.Location()`</GoSpecific><PhpSpecific>`Inertia::location()`</PhpSpecific>.
+Sometimes it's necessary to redirect to an external website, or even another non-Inertia endpoint in your app while handling an Inertia request. This can be accomplished using a server-side initiated `window.location` visit via <RustSpecific>`inertia::location()`</RustSpecific><GoSpecific>`inertia.Location()`</GoSpecific><PhpSpecific>`Inertia::location()`</PhpSpecific><PhoenixSpecific>`redirect/2`, which the adapter converts automatically for external URLs. For a non-Inertia page in your own app, call `force_inertia_redirect/1` before redirecting</PhoenixSpecific>.
 
 <CodeGroup>
 
@@ -209,6 +251,18 @@ func RedirectExternal(r *web.Request) *web.Response {
 
 ```php Laravel PHP icon="php"
 return Inertia::location($url);
+```
+
+```elixir Phoenix icon="/images/phoenix.svg"
+def redirect_external(conn, _params) do
+  redirect(conn, external: "https://example.com")
+end
+
+def redirect_internal(conn, _params) do
+  conn
+  |> force_inertia_redirect()
+  |> redirect(to: ~p"/non-inertia-page")
+end
 ```
 
 </CodeGroup>

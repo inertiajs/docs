@@ -2,13 +2,15 @@
 title: Shared Data
 ---
 
+import { PhoenixSpecific } from "/snippets/phoenix-specific.jsx";
+
 Sometimes you need to access specific pieces of data on numerous pages within your application. For example, you may need to display the current user in the site header. Passing this data manually in each response across your entire application is cumbersome. Thankfully, there is a better option: shared data.
 
 ## Sharing Data
 
 All of Inertia's server-side adapters provide a method to make shared data available for every request. This is typically done outside of your controllers. Shared data is automatically merged with the page props provided in your controller.
 
-In Laravel applications, this is typically handled by <RustSpecific>the `HandleInertiaRequests` middleware</RustSpecific><GoSpecific>the `Share` function on `inertia.Middleware`</GoSpecific><PhpSpecific>the `HandleInertiaRequests` middleware</PhpSpecific> configured during [server-side setup](/v3/installation/server-side-setup#middleware).
+In Laravel applications, this is typically handled by <RustSpecific>the `HandleInertiaRequests` middleware</RustSpecific><GoSpecific>the `Share` function on `inertia.Middleware`</GoSpecific><PhpSpecific>the `HandleInertiaRequests` middleware</PhpSpecific> configured during [server-side setup](/v3/installation/server-side-setup#middleware).<PhoenixSpecific> In Phoenix applications, this is typically handled by a plug in your router's `:browser` pipeline that calls `assign_shared_prop/3`.</PhoenixSpecific>
 
 <CodeGroup>
 
@@ -86,6 +88,29 @@ class HandleInertiaRequests extends Middleware
 }
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+defmodule MyAppWeb.InertiaShare do
+  import Inertia.Controller
+
+  def init(opts), do: opts
+
+  def call(conn, _opts) do
+    user = conn.assigns[:current_user]
+
+    conn
+    # Synchronously...
+    |> assign_shared_prop(:app_name, "My App")
+
+    # Lazily...
+    |> assign_shared_prop(:auth, fn ->
+      %{user: user && Map.take(user, [:id, :name, :email])}
+    end)
+  end
+end
+
+# In your router: pipeline :browser do ... plug MyAppWeb.InertiaShare end
+```
+
 </CodeGroup>
 
 <RustSpecific>
@@ -145,6 +170,24 @@ Inertia::share('user', fn (Request $request) => $request->user()
 
 </PhpSpecific>
 
+<PhoenixSpecific>
+
+Alternatively, you can manually share data using `assign_shared_prop/3` in a controller action.
+
+```elixir Phoenix icon="/images/phoenix.svg"
+def index(conn, _params) do
+  conn
+  # Synchronously...
+  |> assign_shared_prop(:app_name, "My App")
+
+  # Lazily...
+  |> assign_shared_prop(:cart_count, fn -> length(get_session(conn, :cart) || []) end)
+  |> render_inertia("Dashboard")
+end
+```
+
+</PhoenixSpecific>
+
 Shared data should be used sparingly as all shared data is included with every response.
 
 Page props and shared data are merged together, so be sure to namespace your shared data appropriately to avoid collisions.
@@ -200,6 +243,12 @@ class HandleInertiaRequests extends Middleware
 }
 ```
 
+```elixir Phoenix icon="/images/phoenix.svg"
+def call(conn, _opts) do
+  assign_shared_prop(conn, :countries, inertia_once(fn -> MyApp.Geo.list_countries() end))
+end
+```
+
 </CodeGroup>
 
 <PhpSpecific>
@@ -239,6 +288,16 @@ Inertia::shareOnce('countries', fn () => Country::all());
 ```
 
 </PhpSpecific>
+
+<PhoenixSpecific>
+
+You may also share once props manually by passing `inertia_once/1` to `assign_shared_prop/3`.
+
+```elixir Phoenix icon="/images/phoenix.svg"
+assign_shared_prop(conn, :countries, inertia_once(fn -> MyApp.Geo.list_countries() end))
+```
+
+</PhoenixSpecific>
 
 ## Accessing Shared Data
 
